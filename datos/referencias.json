@@ -1,0 +1,133 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-16",
+  "ejercicio": "tiro_libre",
+  "aviso": "Son referencias de adultos para curiosear, no metas. No cambian los tildes ni se usan para corregir a un chico.",
+  "grupos": [
+    {
+      "id": "profesionales",
+      "nombre": "Jugadores profesionales",
+      "poblacion": "10 varones profesionales, 25,7 años en promedio (ligas como la ProA de Francia y de Alemania)",
+      "cita": "Cabarkapa y col. (2022). J Funct Morphol Kinesiol, 7(4), 78",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9590067/",
+      "lectura": "Extracción automática de las tablas"
+    },
+    {
+      "id": "adultos_efectivos",
+      "nombre": "Adultos con 70 % o más en libres",
+      "poblacion": "19 varones recreativos que convirtieron 70 % o más; el estudio completo incluyó 34, de 23,9 años en promedio",
+      "cita": "Cabarkapa y col. (2023). Front Sports Act Living",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10436204/",
+      "lectura": "Extracción automática de las tablas"
+    }
+  ],
+  "mediciones": {
+    "flexion_rodilla": {
+      "unidad": "grados",
+      "valores": [
+        {
+          "grupo": "profesionales",
+          "media": 121.5,
+          "desvio": 8.8
+        },
+        {
+          "grupo": "adultos_efectivos",
+          "media": 113.3,
+          "desvio": 9.1
+        }
+      ]
+    },
+    "extension_codo": {
+      "unidad": "grados",
+      "valores": [
+        {
+          "grupo": "adultos_efectivos",
+          "media": 159.6,
+          "desvio": 1.4,
+          "nota": "Medido en la salida. GrowB usa el máximo hasta 0,2 s después, que suele ser algo mayor. El estudio aclara que este dato no tiene distribución normal."
+        }
+      ]
+    },
+    "impulso_rodilla": {
+      "unidad": "grados por segundo",
+      "valores": [
+        {
+          "grupo": "adultos_efectivos",
+          "media": 212.9,
+          "desvio": 47.6,
+          "nota": "Los menos efectivos fueron más rápidos (269,4): más velocidad no fue mejor."
+        }
+      ]
+    },
+    "impulso_codo": {
+      "unidad": "grados por segundo",
+      "valores": [
+        {
+          "grupo": "adultos_efectivos",
+          "media": 899.0,
+          "desvio": 110.1
+        }
+      ]
+    },
+    "tronco_salida": {
+      "unidad": "grados",
+      "valores": [
+        {
+          "grupo": "adultos_efectivos",
+          "media": -1.11,
+          "desvio": 3.49,
+          "nota": "Positivo = hacia adelante."
+        }
+      ]
+    }
+  },
+  "estrellas": {
+    "aviso": "No encontramos ángulos de estos jugadores medidos con un método publicado. Lo que sí es público es su porcentaje de libres en la NBA.",
+    "fecha_consulta": "2026-12-16",
+    "fuente": "Basketball-Reference",
+    "jugadores": [
+      {
+        "nombre": "Stephen Curry",
+        "porcentaje_libres": 91.3,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": true
+      },
+      {
+        "nombre": "Steve Nash",
+        "porcentaje_libres": 90.4,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": false
+      },
+      {
+        "nombre": "Larry Bird",
+        "porcentaje_libres": 88.6,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": false
+      },
+      {
+        "nombre": "Kobe Bryant",
+        "porcentaje_libres": 83.7,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": false
+      },
+      {
+        "nombre": "Michael Jordan",
+        "porcentaje_libres": 83.5,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": false
+      },
+      {
+        "nombre": "Manu Ginóbili",
+        "porcentaje_libres": 82.7,
+        "url": "https://www.basketball-reference.com/leaders/ft_pct_career.html",
+        "en_actividad": false
+      },
+      {
+        "nombre": "LeBron James",
+        "porcentaje_libres": 73.7,
+        "url": "https://www.basketball-reference.com/players/j/jamesle01.html",
+        "en_actividad": true
+      }
+    ]
+  }
+}

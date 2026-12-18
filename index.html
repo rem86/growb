@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#cfebd9">
+  <title>GrowB</title>
+  <link rel="icon" href="interfaz/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="interfaz/estilos.css">
+  <script type="module" src="interfaz/app.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido" id="saltar">Ir al contenido</a>
+  <p id="cartel-demo" class="cartel-demo" hidden>Datos ficticios: demostración</p>
+  <header class="cabecera">
+    <div id="cabeza" class="cabeza"><h1>Cargando</h1></div>
+  </header>
+  <main>
+    <div id="avisos" role="alert"></div>
+    <div id="contenido" tabindex="-1"><noscript>GrowB necesita JavaScript para analizar el video en este dispositivo.</noscript></div>
+  </main>
+</body>
+</html>

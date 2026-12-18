@@ -1,0 +1,35 @@
+// Regla del tilde (criterios.json, regla_tilde). Funciones puras.
+
+// criterios: [{peso, estado, estimado}]; los sin_criterio no cuentan. ubicada: si se encontró la fase.
+export function estadoDeFase(criterios, ubicada) {
+  const con = (peso, estado) => criterios.filter((c) => c.peso === peso && c.estado === estado);
+  const [malos, faltan, detalles] = [con('principal', 'a_mejorar'), con('principal', 'sin_dato'), con('secundario', 'a_mejorar')];
+  const seEstimaron = (l) => l.every((c) => c.estimado);
+  if (!ubicada) return { estado: 'sin_dato', estimado: false };
+  if (malos.length) return { estado: 'a_mejorar', estimado: seEstimaron(malos) };
+  if (faltan.length) return { estado: 'sin_dato', estimado: false };
+  if (detalles.length >= 2) return { estado: 'a_mejorar', estimado: detalles.filter((c) => !c.estimado).length < 2 };
+  const principales = con('principal', 'bien');
+  // Sin ningún criterio para la categoría no hay nada que aprobar.
+  if (!principales.length) return { estado: criterios.some((c) => c.estado !== 'sin_criterio') ? 'sin_dato' : 'sin_criterio', estimado: false };
+  return { estado: 'bien', estimado: principales.some((c) => c.estimado) };
+}
+
+export function estadoDeDimension(criterios) {
+  const validos = criterios.filter((c) => c.estado !== 'sin_criterio');
+  const medidos = validos.filter((c) => c.estado !== 'sin_dato');
+  if (!validos.length) return { estado: 'no_aplica', estimado: false };
+  const malos = medidos.filter((c) => c.estado === 'a_mejorar');
+  if (malos.length) return { estado: 'a_mejorar', estimado: malos.every((c) => c.estimado) };
+  const principales = validos.filter((c) => c.peso === 'principal');
+  if (!medidos.length || principales.some((c) => c.estado === 'sin_dato')) return { estado: 'sin_dato', estimado: false };
+  return { estado: 'bien', estimado: principales.length ? principales.some((c) => c.estimado) : medidos.every((c) => c.estimado) };
+}
+
+// Lo que conviene trabajar primero: por prioridad, sin repetir una misma causa, hasta el máximo del grupo.
+export function elegirCorrecciones(criterios, definiciones, maximo) {
+  const malos = criterios.filter((c) => c.estado === 'a_mejorar');
+  const ids = new Set(malos.map((c) => c.criterio_id));
+  return malos.filter((c) => !(definiciones.find((d) => d.criterio_id === c.criterio_id).no_corregir_si ?? []).some((id) => ids.has(id)))
+    .sort((a, b) => a.prioridad - b.prioridad).slice(0, maximo).map((c) => c.criterio_id);
+}

@@ -74,8 +74,10 @@ const textosFicha = { que: nulo(texto(1000)), como: nulo(texto(1000)), por_que: 
 const respaldo = objeto({ tipo: opcion('fuente', 'criterio_entrenador'), referencia: nulo(texto(2000)) });
 const estadoFase = opcion('bien', 'a_mejorar', 'sin_dato', 'sin_criterio', 'no_aplica');
 const criterioFase = objeto({
-  criterio_id: clave, nombre: nulo(texto(200)), peso: nulo(opcion('principal', 'secundario')), estado: estadoFase, valor: nulo(numero()), unidad: nulo(texto(60)),
+  criterio_id: clave, nombre: nulo(texto(200)), peso: nulo(opcion('principal', 'secundario')), estado: estadoFase, valor: nulo(numero()), unidad: nulo(texto(120)),
   objetivo: nulo(rango), tolerancia: nulo(numero(0)), confianza: nulo(fraccion), momento: nulo(momento), geometria: nulo(geometria), orientativo: (v) => v !== false, estimado: si,
+  // Solo cuando es true: no se juzga por el ejercicio (no por el video).
+  no_es_video: (v) => (v === true ? true : undefined),
   confianza_detalle: nulo(objeto({ factores: arreglo(objeto({ id: clave, valor: fraccion }), 10), tope: nulo(objeto({ id: clave, valor: fraccion })) })),
   textos: nulo(objeto({ ...textosFicha, si_sale_bien: nulo(texto(1000)) })), motivo_sin_dato: nulo(texto(1000)), respaldo: nulo(respaldo), prioridad: nulo(entero(0, 1000)),
 });

@@ -1,13 +1,15 @@
 // Las cinco fases con su tilde (RF-41, RF-42). Segundo nivel del resultado: lo primero está en resumen.js.
 import { iconoEstado } from './arte.js';
 import { cambiar, h, idUnico } from './dom.js';
-import { conUnidad, nombreDimension, nombreEstado, nombreFase, objetivo, segundos } from './formato.js';
+import { conUnidad, nombreDimension, nombreEstado, nombreFase, objetivo, QUE_ES_TORSO, segundos, usaTorso } from './formato.js';
 import { QUE_DICE, bloqueConfianza } from './confianza.js';
 import { bloqueReferencia } from './referencias.js';
 import { criteriosDe } from './logica.js';
 
 const marca = (x, escala) => iconoEstado(x.estado, x.estimado, escala);
 const rotulo = (x) => h('span', { clase: 'estado' }, nombreEstado(x.estado, x.estimado));
+// Lo que no se juzga por el ejercicio (no por el video), como el pie en un despegue con los dos pies.
+const noSeJuzga = (c) => Boolean(c.no_es_video) && c.estado === 'sin_dato';
 
 const EXPLICA_ESTIMADO = 'Lo que va punteado o en contorno no se vio bien: lo calculamos con lo que sí se vio.';
 
@@ -49,8 +51,9 @@ export function crearFases({ nombreCriterio, alIr, alMostrar }) {
     const tolera = typeof c.tolerancia === 'number' && c.tolerancia > 0 ? `, con ${conUnidad(c.tolerancia, c.unidad)} de tolerancia` : '';
     const nombre = c.nombre ?? nombreCriterio(c.criterio_id);
     return h('li', { clase: 'criterio' },
-      h('div', { clase: 'criterio-cabeza' }, marca(c, 2), h('div', null, h('h5', null, nombre), rotulo(c), !c.orientativo && f.orientativo && h('span', null, ' Criterio ya validado.'))),
-      medido && h('p', { clase: 'medida' }, h('strong', null, conUnidad(c.valor, c.unidad)), Array.isArray(c.objetivo) && h('span', null, `Rango: ${objetivo(c.objetivo, c.unidad)}${tolera}`)),
+      h('div', { clase: 'criterio-cabeza' }, noSeJuzga(c) ? iconoEstado('no_aplica', false, 2) : marca(c, 2), h('div', null, h('h5', null, nombre), noSeJuzga(c) ? h('span', { clase: 'estado' }, 'No se juzga') : rotulo(c), !c.orientativo && f.orientativo && h('span', null, ' Criterio ya validado.'))),
+      medido && h('p', { clase: 'medida' }, h('strong', null, conUnidad(c.valor, c.unidad, c.criterio_id)), Array.isArray(c.objetivo) && h('span', null, `Rango: ${objetivo(c.objetivo, c.unidad, c.criterio_id)}${tolera}`)),
+      medido && usaTorso(c.unidad) && h('p', { clase: 'ayuda' }, QUE_ES_TORSO),
       medido && bloqueConfianza(c),
       medido && bloqueReferencia(c),
       c.estado === 'bien' && t.si_sale_bien && h('p', null, t.si_sale_bien),

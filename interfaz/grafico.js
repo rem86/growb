@@ -1,7 +1,7 @@
 // Evolución de los ángulos, con fases y cursor. SVG propio, sin biblioteca.
 // Cada curva se distingue por color, tipo de trazo y letra.
 import { cambiar, h, s } from './dom.js';
-import { conUnidad, nombreFase, numero, segundos } from './formato.js';
+import { conUnidad, nombreFase, nombreUnidad, numero, segundos } from './formato.js';
 import { acotar } from './geometria.js';
 import { escala, momentosClave, tramos } from './logica.js';
 
@@ -45,7 +45,7 @@ export function crearGrafico({ descriptivos, duracion, alElegir }) {
     const cursor = s('line', { y1: arriba, y2: abajo, clase: 'cursor' });
     cursores.push(cursor);
     const nombres = indices.map((i) => variables[i].nombre).join(', ');
-    const svg = s('svg', { width: ancho, height: alto, viewBox: `0 0 ${ancho} ${alto}`, role: 'img', 'aria-label': `${nombres}, en ${unidad}, durante ${numero(fin, 1)} segundos. Los datos están en la tabla de abajo.` },
+    const svg = s('svg', { width: ancho, height: alto, viewBox: `0 0 ${ancho} ${alto}`, role: 'img', 'aria-label': `${nombres}, en ${nombreUnidad(unidad)}, durante ${numero(fin, 1)} segundos. Los datos están en la tabla de abajo.` },
       fases.map((f, i) => {
         const [a, b] = [x(f.inicio), x(Math.min(typeof f.fin === 'number' ? f.fin : fin, fin))];
         return [s('rect', { x: a, y: arriba, width: Math.max(0, b - a), height: abajo - arriba, clase: i % 2 ? 'banda banda-2' : 'banda' }),
@@ -72,7 +72,7 @@ export function crearGrafico({ descriptivos, duracion, alElegir }) {
     const elegir = (e) => { const caja = svg.getBoundingClientRect(); alElegir(acotar(((e.clientX - caja.left - IZQ) / (ancho - IZQ - DER)) * fin, 0, fin)); };
     svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture?.(e.pointerId); elegir(e); });
     svg.addEventListener('pointermove', (e) => { if (e.buttons) elegir(e); });
-    return h('div', null, h('p', { clase: 'grafico-titulo' }, unidad === 'grados' ? 'Ángulos, en grados' : `${nombres}, en ${unidad}`), svg);
+    return h('div', null, h('p', { clase: 'grafico-titulo' }, unidad === 'grados' ? 'Ángulos, en grados' : `${nombres}, en ${nombreUnidad(unidad)}`), svg);
   }
 
   function pintar() {
@@ -88,7 +88,7 @@ export function crearGrafico({ descriptivos, duracion, alElegir }) {
     const filas = momentosClave(estado.fases, estado.items);
     cambiar(tabla, h('table', null,
       h('caption', null, 'Datos en los momentos principales del tiro'),
-      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Momento'), variables.map((v) => h('th', { scope: 'col' }, v.unidad === 'grados' ? v.nombre : `${v.nombre} (${v.unidad})`)))),
+      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Momento'), variables.map((v) => h('th', { scope: 'col' }, v.unidad === 'grados' ? v.nombre : `${v.nombre} (${nombreUnidad(v.unidad)})`)))),
       h('tbody', null, filas.map((f) => {
         const c = cuadros.reduce((m, q) => (Math.abs(q.segundo - f.segundo) < Math.abs(m.segundo - f.segundo) ? q : m), cuadros[0]);
         return h('tr', null, h('th', { scope: 'row' }, `${f.fase ? `Empieza ${nombreFase(f.fase).toLowerCase()}` : nombreCriterio(f.criterio_id)}, ${segundos(f.segundo)}`),

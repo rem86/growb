@@ -22,7 +22,7 @@ export function estadoDeFase(criterios, ubicada, { tildeSinPrincipales = false }
 }
 
 export function estadoDeDimension(criterios) {
-  const validos = criterios.filter((c) => c.estado !== 'sin_criterio');
+  const validos = criterios.filter((c) => c.estado !== 'sin_criterio' && !(c.no_es_video && c.estado === 'sin_dato'));
   const medidos = validos.filter((c) => c.estado !== 'sin_dato');
   if (!validos.length) return { estado: 'no_aplica', estimado: false };
   const malos = medidos.filter((c) => c.estado === 'a_mejorar');

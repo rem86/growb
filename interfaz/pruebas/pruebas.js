@@ -25,7 +25,14 @@ function falla(fn, texto) {
 prueba('objetivo con un extremo null (D-09)', () => {
   igual(f.objetivo([null, 165], 'grados'), 'hasta 165°');
   igual(f.objetivo([150, null], 'grados'), 'desde 150°');
-  igual(f.objetivo([0, null], 'largos de tronco'), 'desde 0 largos de tronco');
+  igual(f.objetivo([0, null], 'largos de tronco', 'altura_pelota'), 'a la altura del ojo o por encima del ojo');
+});
+prueba('medidas en palabras: su torso en vez de largos de tronco', () => {
+  igual(f.conUnidad(0.98, 'largos de tronco'), '98 % de su torso');
+  igual(f.conUnidad(1.7, 'largos de tronco por segundo'), '1,7 veces su torso por segundo');
+  igual(f.conUnidad(-0.32, 'largos de tronco', 'desplazamiento_final'), '32 % de su torso hacia atrás');
+  igual(f.objetivo([-0.5, 0.8], 'largos de tronco', 'desplazamiento_final'), 'de 50 % de su torso hacia atrás a 80 % de su torso hacia el aro');
+  igual(f.conUnidad(1, 'coincide (1 = pie contrario a la mano que suelta, 0 = mismo lado)'), 'pie contrario a la mano');
   igual(f.objetivo([10, 20], 'grados'), 'de 10° a 20°');
   igual(f.objetivo([null, null], 'grados'), 'sin rango');
   igual(f.objetivo(null), 'sin rango');

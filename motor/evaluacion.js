@@ -101,7 +101,7 @@ function completarSalida(criterios, grupo, evaluados, ubicadas, salida, metodoSa
       orientativo: lista.some((c) => c.estado !== 'sin_criterio' && c.orientativo),
       dimensiones: criterios.dimensiones.map(({ id }) => {
         const propios = lista.filter((c) => criterios.criterios.find((d) => d.criterio_id === c.criterio_id).dimension === id);
-        return { dimension: id, ...estadoDeDimension(propios), criterios: propios.map(({ propuesto, no_es_video, ...c }) => c) };
+        return { dimension: id, ...estadoDeDimension(propios), criterios: propios.map(({ propuesto, no_es_video, ...c }) => (no_es_video ? { ...c, no_es_video: true } : c)) };
       }),
     });
   }

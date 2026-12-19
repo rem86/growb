@@ -8,22 +8,59 @@ export function numero(valor, decimales = 2) {
   return texto.replace('-', '−').replace('.', ',');
 }
 
-export function conUnidad(valor, unidad) {
+// Medidas en palabras que entiende cualquiera (no "largos de tronco"): el motor mide en largos de
+// tronco para que valga para cualquier altura; acá se dice "su torso", de los hombros a la cadera.
+export const QUE_ES_TORSO = 'Su torso es lo que mide de los hombros a la cadera: así la medida sirve para cualquier altura.';
+const TRONCO = /^largos de tronco(?: (.+))?$/;
+const PIE = /^coincide/;
+// Hacia dónde va un valor con signo, por criterio: [negativo, positivo, cero].
+const SENTIDOS = {
+  desplazamiento_final: ['hacia atrás', 'hacia el aro', 'en el mismo lugar'],
+  altura_pelota: ['por debajo del ojo', 'por encima del ojo', 'a la altura del ojo'],
+};
+function torso(v) {
+  const a = Math.abs(v);
+  if (a < 0.995) return `${numero(Math.round(a * 100), 0)} % de su torso`;
+  if (a < 1.05) return 'lo mismo que su torso';
+  return `${numero(Math.round(a * 10) / 10, 1)} veces su torso`;
+}
+export const usaTorso = (unidad) => TRONCO.test(unidad ?? '');
+export function nombreUnidad(unidad) {
+  const m = TRONCO.exec(unidad ?? '');
+  return m ? `torsos${m[1] ? ` ${m[1]}` : ''} (1 = de los hombros a la cadera)` : unidad;
+}
+
+export function conUnidad(valor, unidad, criterioId = null) {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return 'sin dato';
-  return unidad === 'grados' ? `${numero(valor, 0)}°` : `${numero(valor)} ${unidad ?? ''}`.trim();
+  if (unidad === 'grados') return `${numero(valor, 0)}°`;
+  if (PIE.test(unidad ?? '')) return valor >= 1 ? 'pie contrario a la mano' : 'mismo lado que la mano';
+  const m = TRONCO.exec(unidad ?? '');
+  if (m) {
+    const sentido = SENTIDOS[criterioId];
+    if (sentido && Math.abs(valor) < 0.005) return sentido[2];
+    const signo = sentido && Math.abs(valor) >= 0.005 ? ` ${sentido[valor < 0 ? 0 : 1]}` : '';
+    return `${!sentido && valor < 0 ? '−' : ''}${torso(valor)}${m[1] ? ` ${m[1]}` : ''}${signo}`;
+  }
+  return `${numero(valor)} ${unidad ?? ''}`.trim();
 }
 
 export const conSigno = (valor, unidad) => `${valor > 0 ? '+' : ''}${conUnidad(valor, unidad)}`;
 
 // Un extremo null significa "sin límite de ese lado" (D-09).
-export function objetivo(rango, unidad) {
+export function objetivo(rango, unidad, criterioId = null) {
   if (!Array.isArray(rango)) return 'sin rango';
   const [desde, hasta] = rango;
   const hayDesde = typeof desde === 'number';
   const hayHasta = typeof hasta === 'number';
-  if (hayDesde && hayHasta) return `de ${unidad === 'grados' ? conUnidad(desde, unidad) : numero(desde)} a ${conUnidad(hasta, unidad)}`;
-  if (hayHasta) return `hasta ${conUnidad(hasta, unidad)}`;
-  if (hayDesde) return `desde ${conUnidad(desde, unidad)}`;
+  if (PIE.test(unidad ?? '')) return conUnidad(hayDesde ? desde : hasta, unidad);
+  // Con sentido y un extremo en cero: "a la altura del ojo o por encima del ojo".
+  const sentido = usaTorso(unidad) && SENTIDOS[criterioId];
+  if (sentido && hayDesde && !hayHasta && Math.abs(desde) < 0.005) return `${sentido[2]} o ${sentido[1]}`;
+  if (sentido && hayHasta && !hayDesde && Math.abs(hasta) < 0.005) return `${sentido[2]} o ${sentido[0]}`;
+  const sinUnidad = unidad === 'grados' || usaTorso(unidad) ? null : unidad;
+  if (hayDesde && hayHasta) return `de ${sinUnidad ? numero(desde) : conUnidad(desde, unidad, criterioId)} a ${conUnidad(hasta, unidad, criterioId)}`;
+  if (hayHasta) return `hasta ${conUnidad(hasta, unidad, criterioId)}`;
+  if (hayDesde) return `desde ${conUnidad(desde, unidad, criterioId)}`;
   return 'sin rango';
 }
 

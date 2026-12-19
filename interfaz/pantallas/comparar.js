@@ -83,7 +83,7 @@ function ladoALado(ctx, A, B, regla) {
 function lado(letra, c) {
   const hay = typeof c?.valor === 'number';
   return h('div', { clase: 'lado' }, h('span', { clase: 'lado-letra' }, letra),
-    h('strong', null, hay ? conUnidad(c.valor, c.unidad) : c?.estado === 'sin_criterio' ? 'No se evalúa en esta categoría' : 'Sin dato'),
+    h('strong', null, hay ? conUnidad(c.valor, c.unidad, c.criterio_id) : c?.estado === 'sin_criterio' ? 'No se evalúa en esta categoría' : 'Sin dato'),
     hay && h('span', null, `Certeza ${certeza(c.confianza).texto}`));
 }
 

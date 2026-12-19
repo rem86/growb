@@ -2,7 +2,7 @@
 import * as base from '../../datos/base.js';
 import { icono, iconoEstado } from '../arte.js';
 import { aviso, cambiar, confirmarBorrado, h, idUnico, opciones } from '../dom.js';
-import { certeza, conUnidad, fechaYHora, nombreCategoria, nombreFase, numero, segundos } from '../formato.js';
+import { certeza, conUnidad, fechaYHora, nombreCategoria, nombreFase, nombreUnidad, numero, QUE_ES_TORSO, segundos, usaTorso } from '../formato.js';
 import { crearGrafico, estiloDe, letraDe } from '../grafico.js';
 import { condiciones, guiaFilmacion } from '../guia.js';
 import { categoriaOriginal, faseEn, fasesDe, marcasDe, visiblesAlAbrir } from '../logica.js';
@@ -208,7 +208,7 @@ export async function resultado(ctx) {
           h('section', { clase: 'grupo' }, h('h2', null, icono('reloj'), 'En este cuadro'), momento,
             h('div', { clase: 'datos-cuadro', role: 'group', 'aria-label': 'Elegí qué ver sobre el video y en el gráfico' }, fichas.slice(0, 6)),
             fichas.length > 6 && h('details', null, h('summary', null, 'Más datos'), h('div', { clase: 'datos-cuadro', role: 'group', 'aria-label': 'Más datos para ver en el gráfico' }, fichas.slice(6))),
-            h('p', { clase: 'ayuda' }, `Tocá un dato para mostrarlo u ocultarlo en el video y en el gráfico.${variables.filter((v) => v.unidad !== 'grados').map((v) => ` ${v.nombre}: en ${v.unidad}.`).join('')}`)),
+            h('p', { clase: 'ayuda' }, `Tocá un dato para mostrarlo u ocultarlo en el video y en el gráfico.${variables.filter((v) => v.unidad !== 'grados').map((v) => ` ${v.nombre}: en ${nombreUnidad(v.unidad)}.`).join('')}`)),
           h('section', { clase: 'grupo' }, h('h2', null, icono('curva'), 'Durante el tiro'), grafico.elemento,
             h('p', { clase: 'ayuda' }, 'Tocá el gráfico para ir a ese momento. Los números de arriba son las fases. El cuadrado grande es una medición y la barra rayada, su rango orientativo.'), fasesCaja,
             h('details', null, h('summary', null, 'Ver los datos en una tabla'), grafico.tabla)),
@@ -230,7 +230,8 @@ function otrosDatos(lista) {
   const valor = (x, unidad) => (typeof x === 'number' ? conUnidad(x, unidad) : 'sin dato');
   const hay = (lista ?? []).filter((x) => typeof x.valor === 'number' || (x.valores ?? []).some((v) => typeof v.valor === 'number'));
   return hay.length > 0 && h('details', null, h('summary', null, icono('curva', 2), 'Otros datos del tiro'), h('p', null, 'Describen el movimiento. No están ni bien ni para mejorar.'),
-    datos(hay.map((x) => [x.nombre, [`${x.valores ? x.valores.map((v) => `${valor(v.valor, x.unidad)} con pelota n.º ${v.pelota}`).join(' o ') : valor(x.valor, x.unidad)}. `, x.aclaracion]])));
+    datos(hay.map((x) => [x.nombre, [`${x.valores ? x.valores.map((v) => `${valor(v.valor, x.unidad)} con pelota n.º ${v.pelota}`).join(' o ') : valor(x.valor, x.unidad)}. `, x.aclaracion]])),
+    hay.some((x) => usaTorso(x.unidad)) && h('p', { clase: 'ayuda' }, QUE_ES_TORSO));
 }
 
 function resumenDeteccion({ intento }) {

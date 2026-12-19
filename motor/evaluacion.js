@@ -10,7 +10,7 @@ import { prepararSeries } from './limpieza.js';
 import { direccionDelTiro, medir, revisarCamara } from './metricas.js';
 import { seguimiento } from './mirada.js';
 import { ajustarVuelo, estimarAro, rapidezEn } from './vuelo.js';
-import { datosBandeja, eventosBandeja, fasesBandeja, medirBandeja } from './bandeja.js';
+import { datosBandeja, eventosBandeja, fasesBandeja, manoDeLaBandeja, medirBandeja } from './bandeja.js';
 
 const EPS = 1e-9;
 const numero = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -212,8 +212,15 @@ export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido }
   const grupo = grupoDe(criterios, pedido);
   const { grupo_edad, nombre } = grupo;
   revisarPuntos(puntosVideo);
-  const s = prepararSeries(puntosVideo);
-  const e = eventosBandeja(s);
+  let s = prepararSeries(puntosVideo);
+  let e = eventosBandeja(s);
+  // Si la pelota va claramente en la otra mano durante el salto, se mide con esa.
+  const otra = e.motivo ? null : manoDeLaBandeja(s, e.cumbre);
+  if (otra && otra !== puntosVideo.mano) {
+    puntosVideo = { ...puntosVideo, mano: otra };
+    s = prepararSeries(puntosVideo);
+    e = eventosBandeja(s);
+  }
   const instante = (i) => ({ segundo: s.t[i], cuadro: puntosVideo.cuadros[i].cuadro ?? i });
   const tamano = { ancho: puntosVideo.ancho, alto: puntosVideo.alto };
   // Sin revisión de la cámara todavía: la confianza no se rebaja por eso, y la ficha lo deja a validar.

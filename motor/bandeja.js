@@ -8,9 +8,12 @@ import { calcularConfianza } from './metricas.js';
 
 const COMO_FILMAR = 'Filmá de costado, del lado de la mano que lanza, con el celular fijo a unos 6 m: que entren el aro, los dos pasos y la caída.';
 const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [heurística]
+const CAMBIO_TRONCO = 0.35; // diferencia de largo del tronco que todavía se considera el mismo cuerpo [heurística]
+const MANO_CLARA = 0.6; // una muñeca tiene que estar bastante más cerca de la pelota que la otra [heurística]
 const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
 const VUELO_MAXIMO = 1.0; // segundos: una bandeja no vuela más que eso [heurística]
 const QUIETO = 2.5; // largos de tronco por segundo: más lento que eso, el pie está apoyado; tolera el temblor del modelo [heurística]
+const DOS_PIES_VENTANA = 0.1; // mediana de la diferencia entre pies y entre rodillas (largos de tronco) para despegar con los dos [heurística]
 const DOS_PIES = 0.06; // largos de tronco entre los pies para despegar con los dos [heurística]
 const CAIDA = 0.5; // s después del primer apoyo (ficha, equilibrio_caida)
 const AMORTIGUA = 0.3; // s (ficha, amortiguacion_caida)
@@ -28,7 +31,10 @@ function ayudas(s) {
   const pie = (lado, i) => { const [a, b] = [p(PUNTOS[lado].talon, i), p(PUNTOS[lado].punta, i)]; return a && b ? Math.max(a.y, b.y) : (a ?? b)?.y ?? null; };
   const bajo = (i) => { const ys = LADOS.map((l) => pie(l, i)).filter((y) => y !== null); return ys.length ? Math.max(...ys) : null; };
   const estimado = (n, i) => s.estimado(n, i);
-  return { p, cadera, hombro, tronco, pie, bajo, estimado };
+  // Solo lo visto en ese cuadro: lo rellenado entre detecciones lejanas puede inventar un salto.
+  const caderaVista = (i) => medio(s.punto(PUNTOS.izquierda.cadera, i), s.punto(PUNTOS.derecha.cadera, i));
+  const troncoVisto = (i) => { const [a, b] = [medio(s.punto(PUNTOS.izquierda.hombro, i), s.punto(PUNTOS.derecha.hombro, i)), caderaVista(i)]; return a && b ? distancia(a, b) : null; };
+  return { p, cadera, hombro, tronco, pie, bajo, estimado, caderaVista, troncoVisto };
 }
 
 // Tronco local de referencia: mediana alrededor de i, para que un cuadro raro no lo cambie.
@@ -42,11 +48,15 @@ function troncoCerca(a, s, i) {
 function buscarCumbre(s, a, suelta) {
   let mejor = null;
   for (let i = 0; i < s.t.length; i += 1) {
-    const c = a.cadera(i);
+    const c = a.caderaVista(i);
     const tr = troncoCerca(a, s, i);
-    if (!c || !tr) continue;
+    if (!c || !tr || !a.troncoVisto(i)) continue;
     let baja = null;
-    for (let k = i - 1; k >= 0 && s.t[i] - s.t[k] <= 0.6; k -= 1) { const q = a.cadera(k); if (q && (baja === null || q.y > baja)) baja = q.y; }
+    for (let k = i - 1; k >= 0 && s.t[i] - s.t[k] <= 0.6; k -= 1) {
+      const q = a.caderaVista(k), tk = a.troncoVisto(k);
+      // Si el tronco cambia mucho de largo, el cuerpo no es el mismo (o la detección falló): no compara.
+      if (q && tk && Math.abs(tk - tr) <= CAMBIO_TRONCO * tr && (baja === null || q.y > baja)) baja = q.y;
+    }
     if (baja === null) continue;
     const sube = (baja - c.y) / tr;
     // Cerca de la suelta vale más: es la bandeja y no un salto cualquiera.
@@ -62,18 +72,33 @@ function buscarApoyos(s, a, cumbre) {
   const arriba = a.bajo(cumbre);
   if (!tr || arriba === null) return null;
   let despegue = null;
-  for (let i = cumbre - 1; i >= 1; i -= 1) {
+  for (let i = cumbre - 1; i >= 1 && s.t[cumbre] - s.t[i] <= 1.0; i -= 1) {
     const [y, antes] = [a.bajo(i), a.bajo(i - 1)];
     if (y === null || antes === null) continue;
     if (y - arriba >= 0.3 * tr && Math.abs(y - antes) <= QUIETO * tr * (s.t[i] - s.t[i - 1])) { despegue = i; break; }
   }
   let caida = null;
-  for (let j = cumbre + 1; j < s.t.length - 1; j += 1) {
+  for (let j = cumbre + 1; j < s.t.length - 1 && s.t[j] - s.t[cumbre] <= 1.0; j += 1) {
     const [y, despues] = [a.bajo(j), a.bajo(j + 1)];
     if (y === null || despues === null) continue;
     if (y - arriba >= 0.3 * tr && despues - y <= QUIETO * tr * (s.t[j + 1] - s.t[j])) { caida = j; break; }
   }
   return { despegue, caida, tr };
+}
+
+// La mano que lleva la pelota en el salto: la muñeca más cerca de la pelota vista alrededor de la cumbre.
+// El detector de la mano del tiro libre puede equivocarse de frente o con la bandeja de poder. → 'izquierda' | 'derecha' | null
+export function manoDeLaBandeja(s, cumbre) {
+  const d = { izquierda: [], derecha: [] };
+  for (let i = 0; i < s.t.length; i += 1) {
+    if (s.t[i] < s.t[cumbre] - 0.3 || s.t[i] > s.t[cumbre] + 0.2) continue;
+    const p = s.pelota(i);
+    if (!p || p.estimado) continue;
+    for (const l of LADOS) { const m = s.punto(PUNTOS[l].muneca, i); if (m) d[l].push(distancia(p, m)); }
+  }
+  const [mi, md] = LADOS.map((l) => (d[l].length >= 3 ? mediana(d[l]) : null));
+  if (mi === null || md === null) return null;
+  return mi < MANO_CLARA * md ? 'izquierda' : md < MANO_CLARA * mi ? 'derecha' : null;
 }
 
 // → eventos de la bandeja, o {motivo}
@@ -98,7 +123,12 @@ export function eventosBandeja(s) {
 
   // Pie de despegue: el más bajo en el último cuadro de apoyo. Control: la otra rodilla es la que sube.
   const [yi, yd] = [a.pie('izquierda', despegue), a.pie('derecha', despegue)];
-  const dosPies = yi !== null && yd !== null && Math.abs(yi - yd) <= DOS_PIES * tr;
+  // Dos pies: alrededor del despegue los pies y las rodillas suben juntos. Con un pie, la rodilla libre se separa.
+  const juntos = (f) => { const v = []; for (let i = Math.max(0, despegue - Math.round(0.15 / s.intervalo)); i <= Math.min(s.t.length - 1, despegue + Math.round(0.25 / s.intervalo)); i += 1) { const d = f(i); if (d !== null) v.push(Math.abs(d)); } return v.length >= 3 ? mediana(v) : null; };
+  const difPies = juntos((i) => { const [x, y] = [a.pie('izquierda', i), a.pie('derecha', i)]; return x !== null && y !== null ? (x - y) / tr : null; });
+  const difRodillas = juntos((i) => { const [x, y] = LADOS.map((l) => a.p(PUNTOS[l].rodilla, i)?.y ?? null); return x !== null && y !== null ? (x - y) / tr : null; });
+  const dosPies = difPies !== null && difRodillas !== null ? difPies <= DOS_PIES_VENTANA && difRodillas <= DOS_PIES_VENTANA
+    : yi !== null && yd !== null && Math.abs(yi - yd) <= DOS_PIES * tr;
   const pieDespegue = yi === null ? 'derecha' : yd === null ? 'izquierda' : (yd > yi ? 'derecha' : 'izquierda');
   const rodillas = LADOS.map((l) => a.p(PUNTOS[l].rodilla, cumbre.indice)?.y ?? null);
   const subeLibre = rodillas.every((y) => y !== null) ? (rodillas[0] < rodillas[1] ? 'izquierda' : 'derecha') : null;

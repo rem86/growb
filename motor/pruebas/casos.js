@@ -896,6 +896,8 @@ export function listarPruebas(criterios) {
     const c = new Map(r.analisis_fases.flatMap((f) => f.dimensiones.flatMap((d) => d.criterios)).map((x) => [x.criterio_id, x]));
     igual(c.get('pie_despegue').estado, 'sin_dato'); igual(c.get('rodilla_libre').estado, 'sin_dato');
     igual(r.no_medidos.find((n) => n.criterio_id === 'pie_despegue').codigo, 'sin_criterio');
+    // Lo que no se juzga por el despegue de dos pies no deja la fase sin dato.
+    igual(r.analisis_fases.find((f) => f.fase === 'despegue').estado === 'sin_dato', false);
   });
   prueba('bandeja: sin los pies a la vista al despegar, se pide otro video y no se evalúa', () => {
     const v = crearBandeja();

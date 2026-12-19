@@ -4,7 +4,8 @@
 // sinPrincipales: estado de una fase que solo tiene secundarios. La bandeja le da tilde si están bien (su ficha).
 export function estadoDeFase(criterios, ubicada, { tildeSinPrincipales = false } = {}) {
   const con = (peso, estado) => criterios.filter((c) => c.peso === peso && c.estado === estado);
-  const [malos, faltan, detalles] = [con('principal', 'a_mejorar'), con('principal', 'sin_dato'), con('secundario', 'a_mejorar')];
+  // Lo que no se mide por el ejercicio (no por el video), como el pie con un despegue de dos pies, no deja la fase sin dato.
+  const [malos, faltan, detalles] = [con('principal', 'a_mejorar'), con('principal', 'sin_dato').filter((c) => !c.no_es_video), con('secundario', 'a_mejorar')];
   const seEstimaron = (l) => l.every((c) => c.estimado);
   if (!ubicada) return { estado: 'sin_dato', estimado: false };
   if (malos.length) return { estado: 'a_mejorar', estimado: seEstimaron(malos) };
@@ -12,7 +13,7 @@ export function estadoDeFase(criterios, ubicada, { tildeSinPrincipales = false }
   if (detalles.length >= 2) return { estado: 'a_mejorar', estimado: detalles.filter((c) => !c.estimado).length < 2 };
   const principales = con('principal', 'bien');
   const secundarios = criterios.filter((c) => c.peso === 'secundario' && ['bien', 'a_mejorar'].includes(c.estado));
-  if (tildeSinPrincipales && !criterios.some((c) => c.peso === 'principal' && c.estado !== 'sin_criterio') && secundarios.length) {
+  if (tildeSinPrincipales && !criterios.some((c) => c.peso === 'principal' && c.estado !== 'sin_criterio' && !c.no_es_video) && secundarios.length) {
     return { estado: 'bien', estimado: secundarios.every((c) => c.estimado) };
   }
   // Sin ningún criterio para la categoría no hay nada que aprobar.

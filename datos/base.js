@@ -1,7 +1,8 @@
-// Datos guardados en este navegador (IndexedDB). Nunca se guarda el video.
+// Datos guardados en este navegador (IndexedDB). El video se guarda acá, solo en el dispositivo (D-25):
+// nunca se exporta ni se envía.
 import { COLECCIONES, planificarImportacion } from './intercambio.js';
 
-const ALMACENES = { intentos: 'id', puntos: 'intento_id', correcciones: ['intento_id', 'criterio_id'], mediciones: ['intento_id', 'criterio_id'], ajustes: 'clave' };
+const ALMACENES = { intentos: 'id', puntos: 'intento_id', correcciones: ['intento_id', 'criterio_id'], mediciones: ['intento_id', 'criterio_id'], ajustes: 'clave', videos: 'intento_id' };
 const RESULTADO = ['correcciones', 'mediciones'];
 
 let nombreBase = 'growb';
@@ -16,11 +17,12 @@ export function nuevoId() {
 
 function abrir() {
   conexion ??= new Promise((ok, mal) => {
-    const p = indexedDB.open(nombreBase, 2);
-    p.onupgradeneeded = () => {
+    const p = indexedDB.open(nombreBase, 3);
+    p.onupgradeneeded = (e) => {
       // La versión 1 guardaba jugadores y validaciones, que ya no existen: se borra entera.
-      for (const viejo of [...p.result.objectStoreNames]) p.result.deleteObjectStore(viejo);
-      for (const [nombre, keyPath] of Object.entries(ALMACENES)) p.result.createObjectStore(nombre, { keyPath });
+      // De la 2 a la 3 solo se agrega el almacén de videos.
+      if (e.oldVersion < 2) for (const viejo of [...p.result.objectStoreNames]) p.result.deleteObjectStore(viejo);
+      for (const [nombre, keyPath] of Object.entries(ALMACENES)) if (!p.result.objectStoreNames.contains(nombre)) p.result.createObjectStore(nombre, { keyPath });
     };
     p.onsuccess = () => {
       p.result.onversionchange = () => { p.result.close(); conexion = null; };
@@ -74,6 +76,9 @@ export const leerTodo = ({ conPuntos = false } = {}) => {
   });
 };
 
+// El video, como Blob sin el nombre del archivo (puede tener el nombre del jugador). null si no está.
+export const leerVideo = (id) => transaccion(['videos'], 'readonly', async (a) => (await pedir(a('videos').get(id)))?.video ?? null);
+
 export const leerAjuste = (clave) => transaccion(['ajustes'], 'readonly', async (a) => (await pedir(a('ajustes').get(clave)))?.valor ?? null);
 
 // ---- Escritura ----
@@ -93,6 +98,9 @@ export const guardarIntento = ({ intento, puntos, correcciones, mediciones }, { 
     ]);
   });
 
+export const guardarVideo = (id, archivo) => transaccion(['videos'], 'readwrite', (a) =>
+  pedir(a('videos').put({ intento_id: id, video: new Blob([archivo], { type: archivo.type || 'video/mp4' }) })));
+
 export const guardarApodo = (id, apodo) => transaccion(['intentos'], 'readwrite', async (a) => {
   const intento = await pedir(a('intentos').get(id));
   if (intento) await pedir(a('intentos').put({ ...intento, apodo: apodo || null }));
@@ -100,8 +108,8 @@ export const guardarApodo = (id, apodo) => transaccion(['intentos'], 'readwrite'
 
 // ---- Borrado ----
 
-export const borrarIntento = (id) => transaccion(['intentos', 'puntos', ...RESULTADO], 'readwrite', (a) =>
-  Promise.all([pedir(a('intentos').delete(id)), pedir(a('puntos').delete(id)), ...RESULTADO.map((r) => pedir(a(r).delete(delIntento(id))))]));
+export const borrarIntento = (id) => transaccion(['intentos', 'puntos', 'videos', ...RESULTADO], 'readwrite', (a) =>
+  Promise.all([pedir(a('intentos').delete(id)), pedir(a('puntos').delete(id)), pedir(a('videos').delete(id)), ...RESULTADO.map((r) => pedir(a(r).delete(delIntento(id))))]));
 
 export const borrarTodo = () => transaccion(Object.keys(ALMACENES), 'readwrite', (a) => Promise.all(Object.keys(ALMACENES).map((n) => pedir(a(n).clear()))));
 

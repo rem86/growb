@@ -5,7 +5,7 @@ import { sinSilueta } from '../datos/intercambio.js';
 export const sesion = {
   demo: false,
   motor: null,
-  archivos: new Map(), // id del intento → video elegido. Solo en memoria, nunca se guarda.
+  archivos: new Map(), // id del intento → video. Copia en memoria del que se guarda en el dispositivo.
   vista: null, // 'jugador' o 'entrenador' en el resultado; dura lo que dura la página
   sinGuardar: new Map(), // resultados que no entraron en el navegador (por ejemplo, sin espacio)
   pedido: null, // { grupo_edad, archivo, intento? }: lo que se va a analizar
@@ -54,6 +54,21 @@ export async function guardar(d, opciones) {
     console.error(e);
     sesion.sinGuardar.set(d.intento.id, d);
   }
+}
+
+// El video del intento: el de la memoria o el guardado en el dispositivo. null si no hay.
+export async function videoDe(id) {
+  if (sesion.archivos.has(id)) return sesion.archivos.get(id);
+  let video = null;
+  try { video = await base.leerVideo(id); } catch (e) { console.warn(e); }
+  if (video) sesion.archivos.set(id, video);
+  return video;
+}
+
+// Devuelve si quedó guardado. Si no entra, sigue en memoria mientras la página esté abierta.
+export async function guardarVideo(id, archivo) {
+  sesion.archivos.set(id, archivo);
+  try { await base.guardarVideo(id, archivo); return true; } catch (e) { console.warn(e); return false; }
 }
 
 export async function borrar(id) {

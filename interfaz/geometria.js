@@ -39,6 +39,25 @@ export function indiceMasCercano(cuadros, segundo) {
   return Math.abs(cuadros[i + 1].segundo - segundo) < Math.abs(cuadros[i].segundo - segundo) ? i + 1 : i;
 }
 
+// Cuadro intermedio para la cámara lenta: mezcla dos cuadros analizados, con f de 0 (a) a 1 (b).
+// Se mueven los puntos del cuerpo, la pelota y la cara; lo demás (silueta, manos, datos) es del más cercano.
+const mezclar = (p, q, f) => (p && q && typeof p.x === 'number' && typeof q.x === 'number'
+  ? { ...(f < 0.5 ? p : q), x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f } : (f < 0.5 ? p : q));
+export function cuadroIntermedio(a, b, f) {
+  if (!b || f <= 0) return a;
+  if (f >= 1) return b;
+  const cerca = f < 0.5 ? a : b;
+  const puntos = a.puntos && b.puntos && a.puntos.length === b.puntos.length ? a.puntos.map((p, i) => mezclar(p, b.puntos[i], f)) : cerca.puntos;
+  const pelota = a.pelota && b.pelota ? { ...mezclar(a.pelota, b.pelota, f), radio: a.pelota.radio + (b.pelota.radio - a.pelota.radio) * f } : cerca.pelota;
+  let mirada = cerca.mirada;
+  if (a.mirada && b.mirada) {
+    const [dx, dy] = [a.mirada.dx + (b.mirada.dx - a.mirada.dx) * f, a.mirada.dy + (b.mirada.dy - a.mirada.dy) * f];
+    const n = Math.hypot(dx, dy) || 1;
+    mirada = { ...mezclar(a.mirada, b.mirada, f), dx: dx / n, dy: dy / n };
+  }
+  return { ...cerca, puntos, pelota, mirada, segundo: a.segundo + (b.segundo - a.segundo) * f };
+}
+
 // Instante a pedirle al navegador para que muestre ese cuadro y no el anterior:
 // un poco después de su comienzo, sin llegar al siguiente.
 export function tiempoDeBusqueda(cuadros, i) {

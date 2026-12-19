@@ -30,6 +30,18 @@ prueba('objetivo con un extremo null (D-09)', () => {
   igual(f.objetivo([null, null], 'grados'), 'sin rango');
   igual(f.objetivo(null), 'sin rango');
 });
+prueba('cámara lenta: cuadro intermedio', () => {
+  const a = { cuadro: 10, segundo: 1, puntos: [{ x: 0, y: 0, visibilidad: 1 }], pelota: { x: 0.2, y: 0.5, radio: 0.02 }, mirada: { x: 0, y: 0, dx: 1, dy: 0 }, silueta: 'A' };
+  const b = { cuadro: 11, segundo: 2, puntos: [{ x: 1, y: 2, visibilidad: 0.4 }], pelota: { x: 0.4, y: 0.3, radio: 0.04 }, mirada: { x: 1, y: 0, dx: 0, dy: 1 }, silueta: 'B' };
+  const m = g.cuadroIntermedio(a, b, 0.25);
+  igual(m.puntos[0].x, 0.25); igual(m.puntos[0].y, 0.5); igual(m.segundo, 1.25);
+  igual(Math.round(m.pelota.x * 100), 25); igual(Math.round(m.pelota.radio * 1000), 25);
+  igual(m.silueta, 'A'); igual(m.cuadro, 10); igual(m.puntos[0].visibilidad, 1);
+  igual(Math.round(Math.hypot(m.mirada.dx, m.mirada.dy) * 1000), 1000);
+  igual(g.cuadroIntermedio(a, b, 0.75).cuadro, 11);
+  igual(g.cuadroIntermedio(a, { ...b, pelota: null }, 0.25).pelota, a.pelota);
+  igual(g.cuadroIntermedio(a, undefined, 0.5), a);
+});
 prueba('números con coma', () => {
   igual(f.numero(-0.1), '−0,1'); igual(f.numero(2.6), '2,6'); igual(f.numero(100, 0), '100'); igual(f.numero(-0.001), '0'); igual(f.numero(NaN), '');
 });

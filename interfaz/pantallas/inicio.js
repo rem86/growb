@@ -84,7 +84,7 @@ export async function inicio(ctx) {
     } finally { entrada.value = ''; }
   };
   const borrarTodo = async () => {
-    if (!await confirmarBorrado('¿Borrar todos los datos?', `Se ${intentos.length === 1 ? 'borra 1 análisis' : `borran ${intentos.length} análisis`} de este navegador, con los puntos del cuerpo y las mediciones. No se puede deshacer.`, 'Los archivos que ya exportaste no cambian.')) return;
+    if (!await confirmarBorrado('¿Borrar todos los datos?', `Se ${intentos.length === 1 ? 'borra 1 análisis' : `borran ${intentos.length} análisis`} de este navegador, con los videos, los puntos del cuerpo y las mediciones. No se puede deshacer.`, 'Los archivos que ya exportaste no cambian.')) return;
     await base.borrarTodo();
     sesion.archivos.clear();
     sesion.sinGuardar.clear();
@@ -101,7 +101,7 @@ export async function inicio(ctx) {
       h('section', { clase: 'entrada' }, grupo.elemento, distinto,
         !aceptado && h('div', null, h('label', { clase: 'casilla', for: idUso }, casilla, h('span', null, 'Voy a usar solo videos autorizados por un adulto responsable.')), errorUso),
         selectorVideo({ alElegir: elegir, conCamara: true, permitir }),
-        h('p', { clase: 'ayuda' }, 'El video se analiza en este dispositivo para medir el tiro. No se envía ni se guarda.'), conexion,
+        h('p', { clase: 'ayuda' }, 'El video se analiza y se guarda solo en este dispositivo. Nunca se envía a internet.'), conexion,
         h('details', null, h('summary', null, icono('celular', 2), 'Cómo filmar'), guiaFilmacion())),
       h('section', null, h('h2', null, icono('reloj'), 'Historial'),
         propios.length ? h('ul', { clase: 'historial' }, propios.map((i) => h('li', null, h('a', { href: `#/intento/${i.id}`, clase: 'ficha' },

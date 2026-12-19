@@ -6,7 +6,7 @@ import { certeza, conUnidad, fechaYHora, nombreCategoria, nombreFase, numero, se
 import { crearGrafico, estiloDe, letraDe } from '../grafico.js';
 import { condiciones, guiaFilmacion } from '../guia.js';
 import { categoriaOriginal, faseEn, fasesDe, marcasDe, visiblesAlAbrir } from '../logica.js';
-import { borrar, categoria, categorias, esErrorGrowB, evaluar, guardar, nombreCriterio, obtener, sesion } from '../sesion.js';
+import { borrar, categoria, categorias, esErrorGrowB, evaluar, guardar, guardarVideo, nombreCriterio, obtener, sesion, videoDe } from '../sesion.js';
 import { datos, diferencias, opcionesCategoria, panelExportar, selectorVideo } from '../componentes.js';
 import { NO_ES_META } from './comparar.js';
 import { crearFases } from '../fases.js';
@@ -24,7 +24,7 @@ export async function resultado(ctx) {
   const { id } = ctx.params;
   let d = await obtener(id);
   if (!d) return ctx.noExiste();
-  const archivo = sesion.archivos.get(id) ?? null;
+  const archivo = await videoDe(id);
   const referencia = Boolean(d.intento.es_referencia);
   const hayPuntos = Boolean(d.puntos?.cuadros.length);
   const descriptivos = hayPuntos ? leerDatos(d.puntos) : null;
@@ -99,8 +99,7 @@ export async function resultado(ctx) {
   const haySilueta = hayPuntos && d.puntos.cuadros.some((c) => siluetaValida(c.silueta));
   const capa = (id, texto) => interruptor(texto, true, (v) => visor.ver(id, v));
   const capas = hayPuntos && h('details', { clase: 'capas' }, h('summary', null, icono('video', 2), 'Qué ver en el video'),
-    h('div', { clase: 'fila' }, archivo && haySilueta && capa('resaltar', 'Resaltar al jugador'), capa('lineas', 'Líneas del cuerpo'), capa('pelota', 'Pelota y aro'), capa('mirada', 'Dirección de la cara'), capa('mano', 'Mano y dedos'),
-      interruptor('Cámara lenta', false, (v) => visor.lento(v)), interruptor('Video más grande', false, (v) => { if (v) visor.elemento.setAttribute('data-grande', ''); else visor.elemento.removeAttribute('data-grande'); })),
+    h('div', { clase: 'fila' }, archivo && haySilueta && capa('resaltar', 'Resaltar al jugador'), capa('lineas', 'Líneas del cuerpo'), capa('pelota', 'Pelota y aro'), capa('mirada', 'Dirección de la cara'), capa('mano', 'Mano y dedos'), interruptor('Video más grande', false, (v) => { if (v) visor.elemento.setAttribute('data-grande', ''); else visor.elemento.removeAttribute('data-grande'); })),
     archivo && !haySilueta && h('p', { clase: 'ayuda' }, 'En este análisis no se separó al jugador del fondo, por eso el video va todo en color.'));
 
   // ---- Lo que depende de la categoría: se vuelve a pintar sin tocar el video ----
@@ -178,7 +177,7 @@ export async function resultado(ctx) {
     estadoApodo.textContent = nuevo ? 'Apodo guardado.' : 'Apodo borrado.';
   }) });
   const eliminar = async () => {
-    if (!await confirmarBorrado('¿Borrar este análisis?', 'Se borran los puntos del cuerpo y las mediciones. No se puede deshacer.', 'Los archivos que ya exportaste no cambian.')) return;
+    if (!await confirmarBorrado('¿Borrar este análisis?', 'Se borran el video, los puntos del cuerpo y las mediciones. No se puede deshacer.', 'Los archivos que ya exportaste no cambian.')) return;
     await borrar(id);
     ctx.ir('#/', { reemplazar: true });
   };
@@ -196,8 +195,8 @@ export async function resultado(ctx) {
       hayPuntos ? h('div', { clase: 'panel' },
         h('div', { clase: 'panel-video' }, visor.elemento),
         h('div', { clase: 'panel-datos' }, avisoVideo,
-          !archivo && h('section', { clase: 'grupo' }, h('p', null, 'Solo se ven las líneas del cuerpo: la app no guarda videos. Para verlas sobre el video, elegí el mismo archivo.'),
-            selectorVideo({ texto: 'Elegir el mismo video', alElegir: (a) => { sesion.archivos.set(id, a); ctx.recargar(); } })),
+          !archivo && h('section', { clase: 'grupo' }, h('p', null, 'Solo se ven las líneas del cuerpo: este video no está guardado en este dispositivo. Para verlas sobre el video, elegí el mismo archivo y queda guardado.'),
+            selectorVideo({ texto: 'Elegir el mismo video', alElegir: async (a) => { await guardarVideo(id, a); ctx.recargar(); } })),
           h('div', { clase: 'solo-entrenador' }, capas), resumen.elemento,
           h('details', { clase: 'nivel solo-entrenador' }, h('summary', null, icono('diana', 2), h('span', null, 'Fase por fase'), marcasFases),
             h('p', { clase: 'ayuda' }, 'Para el entrenador: cada fase con su tilde, la medición, el rango y la certeza.'), fases.elemento, distinto),

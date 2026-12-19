@@ -1,7 +1,8 @@
 // Dos fuentes de imagen con la misma forma: un archivo de video y un reloj con
 // dibujo propio (demostración, o esqueleto guardado cuando no está el video).
 // Forma: { elemento, listo, tamano(), segundo(), duracion(), reproduciendo(), hayImagen(),
-//          ir(s), reproducir(), pausar(), velocidad(v), alMostrar, alCambiarEstado, destruir() }
+//          ir(s), reproducir(), pausar(), velocidad(v), captar(s, lienzo), alMostrar, alCambiarEstado, destruir() }
+// captar(s, lienzo): copia en el lienzo la imagen del instante s. La usa la cámara lenta.
 import { h } from './dom.js';
 
 export class ErrorVideo extends Error {}
@@ -64,6 +65,24 @@ export function medioVideo(archivo) {
     reproducir: () => video.play().catch(() => medio.alCambiarEstado?.()),
     pausar: () => video.pause(),
     velocidad: (v) => { video.playbackRate = v; },
+    captar(s, lienzo) {
+      return new Promise((ok) => {
+        let hecho = false;
+        const fin = () => {
+          if (hecho) return;
+          hecho = true;
+          video.removeEventListener('seeked', fin);
+          clearTimeout(reloj);
+          if (vivo && video.readyState >= 2) lienzo.getContext('2d').drawImage(video, 0, 0, lienzo.width, lienzo.height);
+          ok();
+        };
+        const reloj = setTimeout(fin, 1500);
+        if (Math.abs(video.currentTime - s) < 1e-4 && video.readyState >= 2) { fin(); return; }
+        video.addEventListener('seeked', fin);
+        buscando = true;
+        video.currentTime = s;
+      });
+    },
     destruir() {
       vivo = false;
       medio.alMostrar = null;
@@ -107,6 +126,14 @@ export function medioDibujado({ ancho, alto, duracion, dibujar }) {
     },
     pausar() { if (marcha !== null) cancelAnimationFrame(marcha); marcha = null; medio.alCambiarEstado?.(); },
     velocidad: (v) => { rapidez = v; },
+    captar(s, lienzo) {
+      const c = lienzo.getContext('2d');
+      c.save();
+      c.scale(lienzo.width / ancho, lienzo.height / alto);
+      dibujar(c, Math.min(duracion, Math.max(0, s)));
+      c.restore();
+      return Promise.resolve();
+    },
     destruir() { if (marcha !== null) cancelAnimationFrame(marcha); marcha = null; medio.alMostrar = null; medio.alCambiarEstado = null; },
   });
 }

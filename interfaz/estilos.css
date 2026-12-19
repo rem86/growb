@@ -156,6 +156,8 @@ dd { margin: 0; min-width: 0; }
 .visor-controles { display: flex; align-items: center; gap: .375rem; }
 .visor-controles .boton { min-height: 44px; min-width: 46px; padding: .25rem .5rem; }
 .visor-controles .visor-play { min-width: 5rem; }
+.visor-controles .visor-velocidad { min-width: 3.25rem; font-variant-numeric: tabular-nums; }
+.visor-marco > .visor-lento { object-fit: contain; }
 .visor-barra { flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .visor-barra::-webkit-slider-runnable-track { height: 10px; background: var(--suave); border: 2px solid var(--borde); }
 .visor-barra::-moz-range-track { height: 10px; background: var(--suave); border: 2px solid var(--borde); }

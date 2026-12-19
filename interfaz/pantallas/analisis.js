@@ -2,7 +2,7 @@ import * as base from '../../datos/base.js';
 import { aviso, cambiar, h } from '../dom.js';
 import { nombreCategoria, numero } from '../formato.js';
 import { escenaAnalisis } from '../arte.js';
-import { categoria, esErrorGrowB, evaluar, guardar, sesion } from '../sesion.js';
+import { categoria, esErrorGrowB, evaluar, guardar, sesion, guardarVideo } from '../sesion.js';
 
 // Al terminar va directo al resultado: no se pide nada más (RF-32, CA-06).
 const ETAPAS = { cargando_modelo: 'Entrando en calor', leyendo_video: 'Mirando el tiro, cuadro por cuadro' };
@@ -51,7 +51,7 @@ export async function analisis(ctx) {
       const intento = p.intento ?? { id: base.nuevoId(), fecha: new Date().toISOString(), apodo: null, es_referencia: Boolean(p.referencia), etiqueta: p.referencia?.etiqueta ?? null };
       const d = evaluar(intento, puntos, p.grupo_edad);
       await guardar(d);
-      sesion.archivos.set(intento.id, p.archivo);
+      await guardarVideo(intento.id, p.archivo);
       sesion.pedido = null;
       ctx.ir(`#/intento/${intento.id}`, { reemplazar: true });
     } catch (e) {

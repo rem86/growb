@@ -5,7 +5,7 @@ import { comparar as armar, instanteEnB, puedenCompararse, tramosComunes } from 
 import { selectorVideo } from '../componentes.js';
 import { aviso, cambiar, h } from '../dom.js';
 import { certeza, conSigno, conUnidad, fechaYHora, nombreCategoria, nombreFase } from '../formato.js';
-import { categoria, evaluar, nombreCriterio, obtener, sesion } from '../sesion.js';
+import { categoria, evaluar, guardarVideo, nombreCriterio, obtener, sesion, videoDe } from '../sesion.js';
 import { crearVisor } from '../visor.js';
 
 const nombre = (i) => (i.es_referencia ? `Referencia: ${i.etiqueta ?? 'sin etiqueta'}` : i.apodo || 'Sin apodo');
@@ -26,6 +26,7 @@ export async function comparar(ctx) {
   if (!regla.puede) {
     return { titulo: 'Estos dos no se comparan', volver: { href: '#/comparar', texto: 'Elegir otros' }, contenido: [h('p', null, regla.motivo), h('a', { href: '#/comparar', clase: 'boton principal ancho' }, 'Elegir otros dos')] };
   }
+  await Promise.all([A, B].map((d) => videoDe(d.intento.id)));
   return ladoALado(ctx, actualizar(A), actualizar(B), regla);
 }
 
@@ -106,8 +107,8 @@ function zonaVideos(ctx, A, B) {
     return nada;
   }
   if (archivos.includes(null)) {
-    cambiar(elemento, h('p', null, 'Solo números: la app no guarda videos. Para verlos juntos, elegí de nuevo el mismo archivo.'),
-      [A, B].map((d, i) => !archivos[i] && selectorVideo({ texto: `Elegir el video ${'AB'[i]}`, alElegir: (f) => { sesion.archivos.set(d.intento.id, f); ctx.recargar(); } })));
+    cambiar(elemento, h('p', null, 'Solo números: alguno de los videos no está guardado en este dispositivo. Para verlos juntos, elegí de nuevo el mismo archivo y queda guardado.'),
+      [A, B].map((d, i) => !archivos[i] && selectorVideo({ texto: `Elegir el video ${'AB'[i]}`, alElegir: async (f) => { await guardarVideo(d.intento.id, f); ctx.recargar(); } })));
     return nada;
   }
 

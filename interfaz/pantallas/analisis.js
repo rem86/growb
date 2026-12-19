@@ -48,7 +48,7 @@ export async function analisis(ctx) {
         mano: 'auto', alAvanzar, senal: signal,
       });
       if (signal.aborted) return;
-      const intento = p.intento ?? { id: base.nuevoId(), fecha: new Date().toISOString(), apodo: null, es_referencia: Boolean(p.referencia), etiqueta: p.referencia?.etiqueta ?? null };
+      const intento = p.intento ?? { id: base.nuevoId(), fecha: new Date().toISOString(), apodo: null, es_referencia: Boolean(p.referencia), etiqueta: p.referencia?.etiqueta ?? null, ejercicio: p.referencia ? 'tiro_libre' : p.ejercicio ?? 'tiro_libre' };
       const d = evaluar(intento, puntos, p.grupo_edad);
       await guardar(d);
       await guardarVideo(intento.id, p.archivo);

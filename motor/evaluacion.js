@@ -10,6 +10,7 @@ import { prepararSeries } from './limpieza.js';
 import { direccionDelTiro, medir, revisarCamara } from './metricas.js';
 import { seguimiento } from './mirada.js';
 import { ajustarVuelo, estimarAro, rapidezEn } from './vuelo.js';
+import { datosBandeja, eventosBandeja, fasesBandeja, medirBandeja } from './bandeja.js';
 
 const EPS = 1e-9;
 const numero = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -39,17 +40,17 @@ export function revisarPuntos(p) {
 }
 
 // Un criterio medido → todo lo que la regla y la interfaz necesitan.
-function evaluarCriterio(c, g, contexto, instante) {
+export function evaluarCriterio(c, g, contexto, instante, medidor = medir) {
   const base = {
     criterio_id: c.criterio_id, nombre: c.nombre, peso: g.peso ?? null, estado: 'sin_criterio', estimado: false, valor: null, unidad: c.unidad,
     objetivo: g.objetivo ?? null, tolerancia: g.tolerancia ?? null, confianza: null, confianza_detalle: null, momento: null, geometria: null,
     orientativo: g.estado !== 'activo', textos: null, motivo_sin_dato: null, prioridad: g.prioridad ?? null, respaldo: c.respaldo,
   };
   if (g.estado === 'sin_criterio') return { ...base, motivo_sin_dato: `No hay un criterio de "${c.nombre}" para la categoría ${contexto.nombre}. No es un problema del video.` };
-  const m = medir(c, contexto);
+  const m = medidor(c, contexto);
   const t = textosDe(c, contexto.grupo_edad);
   const textos = { ...SIN_TEXTOS, si_sale_bien: t.bien };
-  if (m.motivo) return { ...base, estado: 'sin_dato', textos, motivo_sin_dato: m.motivo };
+  if (m.motivo) return { ...base, estado: 'sin_dato', textos, motivo_sin_dato: m.motivo, no_es_video: Boolean(m.noVideo) };
   const propuesto = m.alcanza ? 'correcto' : comparar(m.valor, g.objetivo, g.tolerancia, g.error_medicion);
   const bajo = g.objetivo[0] !== null && m.valor < g.objetivo[0];
   return {
@@ -88,6 +89,67 @@ function describir(criterios, grupo, { s, liberacion, fases, puntosVideo }, inst
   return lista;
 }
 
+// Fases con su tilde, correcciones y mediciones a validar: igual para todos los ejercicios.
+function completarSalida(criterios, grupo, evaluados, ubicadas, salida, metodoSalida) {
+  const { grupo_edad, nombre } = grupo;
+  for (const f of criterios.fases) {
+    const lista = f.criterios.map((id) => evaluados.get(id));
+    const ubicada = ubicadas.find((u) => u.fase === f.id);
+    salida.analisis_fases.push({
+      fase: f.id, nombre: f.nombre, inicio: ubicada?.inicio ?? null, fin: ubicada?.fin ?? null,
+      ...(f.descriptiva ? { estado: 'no_aplica', estimado: false } : estadoDeFase(lista, Boolean(ubicada), { tildeSinPrincipales: criterios.ejercicio === 'bandeja' })),
+      orientativo: lista.some((c) => c.estado !== 'sin_criterio' && c.orientativo),
+      dimensiones: criterios.dimensiones.map(({ id }) => {
+        const propios = lista.filter((c) => criterios.criterios.find((d) => d.criterio_id === c.criterio_id).dimension === id);
+        return { dimension: id, ...estadoDeDimension(propios), criterios: propios.map(({ propuesto, no_es_video, ...c }) => c) };
+      }),
+    });
+  }
+  salida.a_corregir = elegirCorrecciones([...evaluados.values()], criterios.criterios, grupo.max_correcciones);
+
+  // Formato común de CLAUDE.md: solo los criterios activos generan correcciones oficiales.
+  for (const c of criterios.criterios) {
+    const g = c.grupos[grupo_edad];
+    const e = evaluados.get(c.criterio_id);
+    const corregir = (cambios) => salida.correcciones.push({
+      ejercicio: criterios.ejercicio, fase: c.fase, criterio_id: c.criterio_id, grupo_edad,
+      estado: 'no_evaluable', codigo_no_evaluable: null, motivo_no_evaluable: null,
+      medicion: { valor: null, unidad: c.unidad, objetivo: null, confianza: 0 },
+      momento: null, ...SIN_TEXTOS, prioridad: g.prioridad ?? null, respaldo: g.estado === 'sin_criterio' ? null : c.respaldo, ...cambios,
+    });
+    if (g.estado === 'sin_criterio') {
+      corregir({ codigo_no_evaluable: 'sin_criterio', motivo_no_evaluable: e.motivo_sin_dato });
+      salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: 'sin_criterio', motivo: e.motivo_sin_dato });
+      continue;
+    }
+    if (e.estado === 'sin_dato') salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: e.no_es_video ? 'sin_criterio' : 'video', motivo: e.motivo_sin_dato });
+    const { si_sale_bien: bien, ...textos } = e.textos;
+    const segun = e.propuesto === 'corregir' ? textos : e.propuesto === 'correcto' ? { ...SIN_TEXTOS, que: bien } : SIN_TEXTOS;
+
+    if (g.estado === 'propuesto') {
+      corregir({ codigo_no_evaluable: 'sin_criterio', motivo_no_evaluable: `El rango de "${c.nombre}" para la categoría ${nombre} todavía no está validado. No es un problema del video.` });
+      if (e.estado !== 'sin_dato') salida.mediciones_a_validar.push({
+        criterio_id: c.criterio_id, grupo_edad, version_criterio: criterios.version, fase: c.fase,
+        valor: e.valor, margen_error: g.error_medicion, unidad: c.unidad, confianza: e.confianza, estimado: e.estimado,
+        objetivo_propuesto: g.objetivo, tolerancia_propuesta: g.tolerancia, momento: e.momento,
+        liberacion_metodo: metodoSalida, prioridad: g.prioridad, estado_propuesto: e.propuesto, ...segun, geometria: e.geometria,
+      });
+      continue;
+    }
+    const conObjetivo = { unidad: c.unidad, objetivo: g.objetivo };
+    if (e.estado === 'sin_dato' || e.propuesto === 'dentro_del_margen') {
+      const motivo = e.motivo_sin_dato ?? 'El valor quedó muy cerca del límite y la medición no alcanza para decidir. Filmá otro tiro, bien de costado y si se puede a 60 cuadros por segundo.';
+      corregir({ codigo_no_evaluable: 'video', motivo_no_evaluable: motivo, medicion: { valor: null, confianza: 0, ...conObjetivo } });
+      if (e.estado !== 'sin_dato') salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: 'video', motivo });
+      continue;
+    }
+    corregir({ estado: e.propuesto, medicion: { valor: e.valor, confianza: e.confianza, ...conObjetivo }, momento: e.momento, ...segun });
+    // Aparte, para no agregar campos al contrato de la corrección.
+    if (e.geometria) salida.geometrias.push({ criterio_id: c.criterio_id, geometria: e.geometria });
+  }
+
+}
+
 export function evaluarCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) {
   const grupo = grupoDe(criterios, pedido);
   const { grupo_edad, nombre } = grupo;
@@ -110,60 +172,7 @@ export function evaluarCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) 
   const avisar = (codigo, mensaje) => salida.avisos.push({ codigo, mensaje });
   const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante)]));
 
-  for (const f of criterios.fases) {
-    const lista = f.criterios.map((id) => evaluados.get(id));
-    const ubicada = ubicadas.find((u) => u.fase === f.id);
-    salida.analisis_fases.push({
-      fase: f.id, nombre: f.nombre, inicio: ubicada?.inicio ?? null, fin: ubicada?.fin ?? null, ...estadoDeFase(lista, Boolean(ubicada)),
-      orientativo: lista.some((c) => c.estado !== 'sin_criterio' && c.orientativo),
-      dimensiones: criterios.dimensiones.map(({ id }) => {
-        const propios = lista.filter((c) => criterios.criterios.find((d) => d.criterio_id === c.criterio_id).dimension === id);
-        return { dimension: id, ...estadoDeDimension(propios), criterios: propios.map(({ propuesto, ...c }) => c) };
-      }),
-    });
-  }
-  salida.a_corregir = elegirCorrecciones([...evaluados.values()], criterios.criterios, grupo.max_correcciones);
-
-  // Formato común de CLAUDE.md: solo los criterios activos generan correcciones oficiales.
-  for (const c of criterios.criterios) {
-    const g = c.grupos[grupo_edad];
-    const e = evaluados.get(c.criterio_id);
-    const corregir = (cambios) => salida.correcciones.push({
-      ejercicio: criterios.ejercicio, fase: c.fase, criterio_id: c.criterio_id, grupo_edad,
-      estado: 'no_evaluable', codigo_no_evaluable: null, motivo_no_evaluable: null,
-      medicion: { valor: null, unidad: c.unidad, objetivo: null, confianza: 0 },
-      momento: null, ...SIN_TEXTOS, prioridad: g.prioridad ?? null, respaldo: g.estado === 'sin_criterio' ? null : c.respaldo, ...cambios,
-    });
-    if (g.estado === 'sin_criterio') {
-      corregir({ codigo_no_evaluable: 'sin_criterio', motivo_no_evaluable: e.motivo_sin_dato });
-      salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: 'sin_criterio', motivo: e.motivo_sin_dato });
-      continue;
-    }
-    if (e.estado === 'sin_dato') salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: 'video', motivo: e.motivo_sin_dato });
-    const { si_sale_bien: bien, ...textos } = e.textos;
-    const segun = e.propuesto === 'corregir' ? textos : e.propuesto === 'correcto' ? { ...SIN_TEXTOS, que: bien } : SIN_TEXTOS;
-
-    if (g.estado === 'propuesto') {
-      corregir({ codigo_no_evaluable: 'sin_criterio', motivo_no_evaluable: `El rango de "${c.nombre}" para la categoría ${nombre} todavía no está validado. No es un problema del video.` });
-      if (e.estado !== 'sin_dato') salida.mediciones_a_validar.push({
-        criterio_id: c.criterio_id, grupo_edad, version_criterio: criterios.version, fase: c.fase,
-        valor: e.valor, margen_error: g.error_medicion, unidad: c.unidad, confianza: e.confianza, estimado: e.estimado,
-        objetivo_propuesto: g.objetivo, tolerancia_propuesta: g.tolerancia, momento: e.momento,
-        liberacion_metodo: liberacion.metodo, prioridad: g.prioridad, estado_propuesto: e.propuesto, ...segun, geometria: e.geometria,
-      });
-      continue;
-    }
-    const conObjetivo = { unidad: c.unidad, objetivo: g.objetivo };
-    if (e.estado === 'sin_dato' || e.propuesto === 'dentro_del_margen') {
-      const motivo = e.motivo_sin_dato ?? 'El valor quedó muy cerca del límite y la medición no alcanza para decidir. Filmá otro tiro, bien de costado y si se puede a 60 cuadros por segundo.';
-      corregir({ codigo_no_evaluable: 'video', motivo_no_evaluable: motivo, medicion: { valor: null, confianza: 0, ...conObjetivo } });
-      if (e.estado !== 'sin_dato') salida.no_medidos.push({ criterio_id: c.criterio_id, codigo: 'video', motivo });
-      continue;
-    }
-    corregir({ estado: e.propuesto, medicion: { valor: e.valor, confianza: e.confianza, ...conObjetivo }, momento: e.momento, ...segun });
-    // Aparte, para no agregar campos al contrato de la corrección.
-    if (e.geometria) salida.geometrias.push({ criterio_id: c.criterio_id, geometria: e.geometria });
-  }
+  completarSalida(criterios, grupo, evaluados, ubicadas, salida, liberacion?.metodo ?? null);
 
   if (!salida.aro && liberacion && s.tronco && !contexto.camara.motivo) {
     const vuelo = ajustarVuelo(s, liberacion.cuadro, criterios.pelotas[grupo.pelota.masculina].diametro_m);
@@ -196,4 +205,34 @@ export function evaluarCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) 
 function pisoEn(s, i) {
   const ys = Object.values(PUNTOS).flatMap((l) => [l.talon, l.punta]).map((n) => s.punto(n, i)?.y).filter((y) => y !== undefined);
   return ys.length ? Math.max(...ys) : null;
+}
+
+// Bandeja: mismos pasos con sus propios eventos, fases y mediciones (docs/ejercicios/bandeja.md).
+export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) {
+  const grupo = grupoDe(criterios, pedido);
+  const { grupo_edad, nombre } = grupo;
+  revisarPuntos(puntosVideo);
+  const s = prepararSeries(puntosVideo);
+  const e = eventosBandeja(s);
+  const instante = (i) => ({ segundo: s.t[i], cuadro: puntosVideo.cuadros[i].cuadro ?? i });
+  const tamano = { ancho: puntosVideo.ancho, alto: puntosVideo.alto };
+  // Sin revisión de la cámara todavía: la confianza no se rebaja por eso, y la ficha lo deja a validar.
+  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto };
+  const ubicadas = e.motivo ? [] : fasesBandeja(s, e);
+  const suelta = e.motivo || !e.suelta ? null : { cuadro: e.suelta.cuadro, metodo: e.suelta.metodo, ...instante(e.suelta.cuadro), estimado: e.suelta.metodo === 'brazo' };
+  const salida = {
+    ejercicio: 'bandeja', grupo_edad, liberacion: suelta, fases: ubicadas,
+    analisis_fases: [], a_corregir: [], datos_sin_juicio: datosBandeja(criterios, contexto, instante), aro: puntosVideo.aro ?? null,
+    correcciones: [], mediciones_a_validar: [], geometrias: [], no_medidos: [], avisos: [...(puntosVideo.avisos ?? [])],
+  };
+  const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante, medirBandeja)]));
+  completarSalida(criterios, grupo, evaluados, ubicadas, salida, suelta?.metodo ?? null);
+  if (e.motivo) salida.avisos.push({ codigo: 'bandeja_no_ubicada', mensaje: e.motivo });
+  if (suelta?.estimado) salida.avisos.push({ codigo: 'salida_estimada', mensaje: 'No se vio bien la pelota al salir de la mano. El momento de la suelta se calculó con el movimiento del brazo y es menos seguro.' });
+  if (!e.motivo && !e.recogidaVista) salida.avisos.push({ codigo: 'recogida_estimada', mensaje: 'No se vio la pelota llegar a las manos: el comienzo de los pasos está calculado.' });
+  if (!salida.aro) salida.avisos.push({ codigo: 'aro_no_ubicado', mensaje: 'El aro no se ve en el video.' });
+  const orden = (a, b) => (a.prioridad ?? 99) - (b.prioridad ?? 99);
+  salida.correcciones.sort(orden);
+  salida.mediciones_a_validar.sort(orden);
+  return salida;
 }

@@ -74,7 +74,9 @@ export function segundos(valor) {
   return typeof valor === 'number' && Number.isFinite(valor) ? `${valor.toFixed(2).replace('.', ',')} s` : '';
 }
 
-const FASES = { preparacion: 'Preparación', carga: 'Carga', elevacion: 'Elevación', liberacion: 'Liberación', seguimiento: 'Seguimiento' };
+const FASES = { preparacion: 'Preparación', carga: 'Carga', elevacion: 'Elevación', liberacion: 'Liberación', seguimiento: 'Seguimiento',
+  aproximacion: 'Aproximación', pasos: 'Recogida y pasos', despegue: 'Despegue', elevacion_suelta: 'Elevación y suelta', caida: 'Caída' };
+export const nombreEjercicio = (id) => (id === 'bandeja' ? 'Bandeja' : 'Tiro libre');
 const DIMENSION = { angulos: 'Ángulos', fuerza: 'Fuerza', motricidad: 'Motricidad' };
 export const nombreDimension = (d) => DIMENSION[d] ?? String(d);
 const ESTADO = { bien: 'Muy bien', a_mejorar: 'Para mejorar', sin_dato: 'Sin dato', sin_criterio: 'Sin criterio', no_aplica: 'No se evalúa en esta fase' };

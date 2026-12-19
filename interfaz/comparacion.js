@@ -8,6 +8,7 @@ const igualar = (t) => (t ?? '').trim().normalize('NFD').replace(/\p{M}/gu, '').
 export function puedenCompararse(a, b) {
   const no = (motivo) => ({ puede: false, motivo, referencia: false, sinApodo: false });
   if (a.id === b.id) return no('Elegiste dos veces el mismo tiro.');
+  if ((a.ejercicio ?? 'tiro_libre') !== (b.ejercicio ?? 'tiro_libre')) return no('Son ejercicios distintos: un tiro libre y una bandeja no se comparan.');
   if (a.es_referencia) return no('Una referencia va siempre en segundo lugar. Empezá por el tiro de un jugador.');
   if (b.es_referencia) return { puede: true, motivo: null, referencia: true, sinApodo: false };
   if (a.grupo_edad !== b.grupo_edad) return no('Los dos tiros son de categorías distintas: cada una se mira con sus propios criterios.');

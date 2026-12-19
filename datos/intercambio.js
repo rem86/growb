@@ -93,7 +93,7 @@ const avisos = arreglo(objeto({ codigo: clave, mensaje: texto(1000) }), 50);
 
 const ESQUEMAS = {
   intentos: objeto({
-    id, fecha: instante, grupo_edad: clave, grupo_edad_original: nulo(clave), apodo: nulo(texto(40)), es_referencia: si, etiqueta: nulo(texto(40)), mano: nulo(opcion('derecha', 'izquierda')),
+    id, fecha: instante, ejercicio: nulo(opcion('tiro_libre', 'bandeja')), grupo_edad: clave, grupo_edad_original: nulo(clave), apodo: nulo(texto(40)), es_referencia: si, etiqueta: nulo(texto(40)), mano: nulo(opcion('derecha', 'izquierda')),
     version_motor: nulo(texto(80)), version_criterios: nulo(texto(80)), duracion: nulo(tiempo),
     liberacion: nulo(objeto({ segundo: tiempo, cuadro: nulo(indice), metodo: nulo(clave), confianza: nulo(fraccion), estimado: si })),
     fases: nulo(arreglo(objeto({ fase: clave, inicio: nulo(tiempo), fin: nulo(tiempo), inicio_cuadro: nulo(indice), fin_cuadro: nulo(indice) }), 20)),

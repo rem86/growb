@@ -38,7 +38,8 @@ export function fasesDe({ intento, mediciones = [], correcciones = [] }) {
   const delMotor = Array.isArray(intento.analisis_fases) ? intento.analisis_fases : null;
   const origen = delMotor ?? fasesAnteriores({ intento, mediciones, correcciones });
   const respaldos = new Map(correcciones.map((c) => [c.criterio_id, c]));
-  const nombres = [...FASES, ...origen.map((f) => f.fase).filter((f) => !FASES.includes(f))];
+  // Las fases las define la ficha de cada ejercicio: con las del motor alcanza. Sin ellas, son las del tiro libre.
+  const nombres = intento.ejercicio === 'bandeja' && delMotor ? delMotor.map((f) => f.fase) : [...FASES, ...origen.map((f) => f.fase).filter((f) => !FASES.includes(f))];
   return nombres.map((fase) => {
     const f = origen.find((x) => x.fase === fase);
     const tiempos = (intento.fases ?? []).find((x) => x.fase === fase);

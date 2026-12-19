@@ -19,6 +19,9 @@ import { planificar } from '../tiempos.js';
 import { leerVideo, revisarArchivo } from '../video.js';
 import * as motor from '../index.js';
 import { crearTiro, SALIDA } from './sintetico.js';
+import { crearBandeja } from './sintetico_bandeja.js';
+import { eventosBandeja, MEDIBLES_BANDEJA } from '../bandeja.js';
+import { evaluarBandejaCon } from '../evaluacion.js';
 import { crearVideoFalso } from './video_falso.js';
 
 const copia = (x) => JSON.parse(JSON.stringify(x));
@@ -864,8 +867,48 @@ export function listarPruebas(criterios) {
     await lanza(() => motor.analizarVideo(archivo, { mano: 'zurda' }), 'mano_invalida');
     igual(motor.detectarLiberacion(tiroLimpio()).metodo, 'pelota');
   });
+
+  // ---- Bandeja (docs/ejercicios/bandeja.md) ----
+  const fichaBandeja = () => revisarCriterios(JSON.parse(readFileBandeja()), MEDIBLES_BANDEJA);
+  prueba('bandeja.json es válido y el motor mide todos sus criterios', () => {
+    const f = fichaBandeja();
+    igual(f.ejercicio, 'bandeja');
+    igual(f.fases.map((x) => x.id), ['aproximacion', 'pasos', 'despegue', 'elevacion_suelta', 'caida']);
+  });
+  prueba('bandeja: despegue con el pie contrario a la mano, salto y caída', () => {
+    const e = eventosBandeja(prepararSeries(crearBandeja()));
+    igual(e.pieDespegue, 'izquierda'); igual(e.dosPies, false); igual(e.signo, 1);
+    cerca(e.despegue / 60, 1.5, 0.05, 'despegue'); cerca(e.caida / 60, 2.0, 0.05, 'caída');
+  });
+  prueba('bandeja: rodilla libre, tronco y pie medidos; la caída con solo secundarios lleva tilde', () => {
+    const r = evaluarBandejaCon(fichaBandeja(), crearBandeja({ cadera: 100, inclinacion: 10 }), { grupo_edad: 'mini' });
+    const c = new Map(r.analisis_fases.flatMap((f) => f.dimensiones.flatMap((d) => d.criterios)).map((x) => [x.criterio_id, x]));
+    // Con el tronco inclinado 10° hacia adelante, el ángulo de la cadera es 100 - 10.
+    cerca(c.get('rodilla_libre').valor, 90, 4, 'rodilla libre'); igual(c.get('rodilla_libre').estado, 'bien');
+    cerca(c.get('tronco_despegue').valor, 10, 2, 'tronco'); igual(c.get('pie_despegue').valor, 1);
+    igual(r.analisis_fases.find((f) => f.fase === 'aproximacion').estado, 'no_aplica');
+    // Piernas rectas al caer: no amortigua, y se pide mejorar.
+    igual(c.get('amortiguacion_caida').estado, 'a_mejorar');
+    igual(r.ejercicio, 'bandeja');
+  });
+  prueba('bandeja: con los dos pies no se juzgan el pie ni la rodilla, y no se pide otro video', () => {
+    const r = evaluarBandejaCon(fichaBandeja(), crearBandeja({ dosPies: true }), { grupo_edad: 'mini' });
+    const c = new Map(r.analisis_fases.flatMap((f) => f.dimensiones.flatMap((d) => d.criterios)).map((x) => [x.criterio_id, x]));
+    igual(c.get('pie_despegue').estado, 'sin_dato'); igual(c.get('rodilla_libre').estado, 'sin_dato');
+    igual(r.no_medidos.find((n) => n.criterio_id === 'pie_despegue').codigo, 'sin_criterio');
+  });
+  prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
+    const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];
+    igual(estadoDeFase(l, true, { tildeSinPrincipales: true }).estado, 'bien');
+    igual(estadoDeFase(l, true).estado, 'sin_dato');
+  });
   return pruebas;
 }
+
+// La ficha de la bandeja: en la terminal se lee del disco; en el navegador, se pide antes de correr.
+let textoBandeja = null;
+export const usarBandeja = (texto) => { textoBandeja = texto; };
+const readFileBandeja = () => textoBandeja ?? globalThis.readFile('web/motor/bandeja.json');
 
 // informar({nombre, error}) por cada prueba → {pasaron, fallaron}
 export async function ejecutarPruebas(criterios, informar) {

@@ -33,7 +33,9 @@ export function crearResumen({ nombreCriterio, alMostrar }) {
         : (t.por_que || practicar) && h('details', null, h('summary', null, 'Por qué, y cómo practicarlo'), t.por_que && h('p', null, t.por_que), practicar));
   }
 
-  function poner(fases, { maximo = 1, elegidas = null, vista = 'entrenador' } = {}) {
+  function poner(fases, { maximo = 1, elegidas = null, vista = 'entrenador', ejercicio = 'tiro_libre' } = {}) {
+    const bandeja = ejercicio === 'bandeja';
+    const proximo = bandeja ? 'Para la próxima bandeja' : 'Para el próximo tiro';
     const jugador = vista === 'jugador';
     const bien = loQueSalioBien(fases);
     const corregir = paraEmpezar(fases, maximo, elegidas);
@@ -47,11 +49,11 @@ export function crearResumen({ nombreCriterio, alMostrar }) {
       bien && h('div', { clase: 'consejo bien' }, h('h3', null, jugador ? 'Lo que hiciste bien' : 'Lo que salió bien'), h('p', null, bien.textos.si_sale_bien), verEnVideo(bien)),
       corregir.length > 0 && h('div', { clase: 'consejos' },
         h('h3', null, jugador
-          ? (corregir.length > 1 ? 'Para el próximo tiro, probá esto, de a una cosa por vez' : 'Para el próximo tiro, probá esto')
-          : (corregir.length > 1 ? 'Para el próximo tiro, de a una por vez' : 'Para el próximo tiro, una sola cosa')),
+          ? (corregir.length > 1 ? `${proximo}, probá esto, de a una cosa por vez` : `${proximo}, probá esto`)
+          : (corregir.length > 1 ? `${proximo}, de a una por vez` : `${proximo}, una sola cosa`)),
         !jugador && h('p', { clase: 'ayuda' }, 'Está escrito para el jugador, con palabras de su edad. Lo ve así en la vista del jugador.'),
         h('ol', null, corregir.map((c, i) => correccion(c, i, corregir.length, jugador)))),
-      !corregir.length && medido && h('p', null, jugador ? '¡No hay nada para cambiar! Seguí tirando así.' : 'No hay nada para corregir en este tiro. Repetilo igual: con un solo tiro no se saca una conclusión.'),
+      !corregir.length && medido && h('p', null, jugador ? (bandeja ? '¡No hay nada para cambiar! Seguí haciéndola así.' : '¡No hay nada para cambiar! Seguí tirando así.') : (bandeja ? 'No hay nada para corregir en esta bandeja. Repetila igual: con un solo intento no se saca una conclusión.' : 'No hay nada para corregir en este tiro. Repetilo igual: con un solo tiro no se saca una conclusión.')),
       !medido && h('p', null, jugador ? 'Con este video no pudimos ver bien tu tiro. Pedile a tu entrenador que te filme otra vez.' : 'En este video no se pudo medir lo suficiente para dar un consejo. Abajo está lo que sí se vio, y cómo filmar el próximo.'),
       orientativo && (jugador
         ? h('p', { clase: 'orientativo' }, 'Son consejos para probar. Tu entrenador te dice si te sirven.')

@@ -16,16 +16,18 @@ export const categorias = () => sesion.motor.categorias(new Date().getFullYear()
 export const categoria = (id) => categorias().find((c) => c.grupo_edad === id) ?? null;
 
 export function nombreCriterio(id) {
-  try { return sesion.motor.describirCriterio(id).nombre; } catch { return id.replaceAll('_', ' '); }
+  for (const ejercicio of ['tiro_libre', 'bandeja']) { try { return sesion.motor.describirCriterio(id, undefined, ejercicio).nombre; } catch { /* el otro */ } }
+  return id.replaceAll('_', ' ');
 }
 
 // Con los puntos alcanza: no hace falta el video (RF-05, CA-03).
 export function evaluar(intento, puntos, grupo_edad) {
-  const r = sesion.motor.evaluar(puntos, { grupo_edad });
+  const ejercicio = intento.ejercicio ?? 'tiro_libre';
+  const r = sesion.motor.evaluar(puntos, { grupo_edad, ejercicio });
   const activas = new Map((r.geometrias ?? []).map((g) => [g.criterio_id, g.geometria]));
   return {
     intento: {
-      ...intento, grupo_edad, mano: puntos.mano ?? null, duracion: puntos.duracion, version_motor: puntos.version_motor ?? null,
+      ...intento, ejercicio, grupo_edad, mano: puntos.mano ?? null, duracion: puntos.duracion, version_motor: puntos.version_motor ?? null,
       version_criterios: r.mediciones_a_validar.find((m) => m.version_criterio)?.version_criterio ?? intento.version_criterios ?? null,
       liberacion: r.liberacion ?? null, fases: r.fases ?? null, no_medidos: r.no_medidos ?? [], analisis_fases: r.analisis_fases ?? null, aro: r.aro ?? puntos.aro ?? null, a_corregir: r.a_corregir ?? null, datos_sin_juicio: r.datos_sin_juicio ?? null, avisos: (r.avisos ?? []).map(({ codigo, mensaje }) => ({ codigo, mensaje })),
     },

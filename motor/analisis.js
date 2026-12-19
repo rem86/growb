@@ -1,7 +1,8 @@
 // Regla del tilde (criterios.json, regla_tilde). Funciones puras.
 
 // criterios: [{peso, estado, estimado}]; los sin_criterio no cuentan. ubicada: si se encontró la fase.
-export function estadoDeFase(criterios, ubicada) {
+// sinPrincipales: estado de una fase que solo tiene secundarios. La bandeja le da tilde si están bien (su ficha).
+export function estadoDeFase(criterios, ubicada, { tildeSinPrincipales = false } = {}) {
   const con = (peso, estado) => criterios.filter((c) => c.peso === peso && c.estado === estado);
   const [malos, faltan, detalles] = [con('principal', 'a_mejorar'), con('principal', 'sin_dato'), con('secundario', 'a_mejorar')];
   const seEstimaron = (l) => l.every((c) => c.estimado);
@@ -10,6 +11,10 @@ export function estadoDeFase(criterios, ubicada) {
   if (faltan.length) return { estado: 'sin_dato', estimado: false };
   if (detalles.length >= 2) return { estado: 'a_mejorar', estimado: detalles.filter((c) => !c.estimado).length < 2 };
   const principales = con('principal', 'bien');
+  const secundarios = criterios.filter((c) => c.peso === 'secundario' && ['bien', 'a_mejorar'].includes(c.estado));
+  if (tildeSinPrincipales && !criterios.some((c) => c.peso === 'principal' && c.estado !== 'sin_criterio') && secundarios.length) {
+    return { estado: 'bien', estimado: secundarios.every((c) => c.estimado) };
+  }
   // Sin ningún criterio para la categoría no hay nada que aprobar.
   if (!principales.length) return { estado: criterios.some((c) => c.estado !== 'sin_criterio') ? 'sin_dato' : 'sin_criterio', estimado: false };
   return { estado: 'bien', estimado: principales.some((c) => c.estimado) };

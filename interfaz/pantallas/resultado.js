@@ -135,7 +135,7 @@ export async function resultado(ctx) {
     const nombres = new Map(marcas.map((m) => [m.criterio_id, m.nombre]));
     const ubicadas = lista.filter((f) => typeof f.inicio === 'number');
     subtitulo.textContent = `${referencia ? `${d.intento.etiqueta ?? 'Sin etiqueta'}. ` : ''}${nombreCategoria(c)}. ${fechaYHora(d.intento.fecha)}`;
-    resumen.poner(lista, { maximo: referencia ? 0 : c?.max_correcciones, elegidas: d.intento.a_corregir, vista: vistaActual() });
+    resumen.poner(lista, { maximo: referencia ? 0 : c?.max_correcciones, elegidas: d.intento.a_corregir, vista: vistaActual(), ejercicio: d.intento.ejercicio });
     fases.poner(lista, { estimadosEnVideo });
     cambiar(marcasFases, lista.map((f) => h('span', { clase: 'marca-fase', title: nombreFase(f.fase) }, iconoEstado(f.estado, f.estimado, 2))));
     cambiar(otros, otrosDatos(d.intento.datos_sin_juicio));
@@ -147,7 +147,7 @@ export async function resultado(ctx) {
     visor?.ponerAro(aro);
     const avisos = d.intento.avisos ?? [];
     cambiar(notas, avisos.length > 0 && h('section', null, h('h2', null, icono('globo'), 'Para tener en cuenta'), h('ul', { clase: 'notas' }, avisos.map((a) => h('li', null, a.mensaje)))),
-      h('details', null, h('summary', null, icono('celular', 2), 'Cómo filmar el próximo'), guiaFilmacion()));
+      h('details', null, h('summary', null, icono('celular', 2), 'Cómo filmar el próximo'), guiaFilmacion(d.intento.ejercicio)));
     cambiar(deteccion, resumenDeteccion(d));
   };
 
@@ -186,7 +186,7 @@ export async function resultado(ctx) {
   const deteccion = h('div');
   pintar();
   return {
-    titulo: referencia ? 'Tiro de referencia' : 'Así fue el tiro', subtitulo, volver: { href: '#/', texto: 'Inicio' }, ancha: true,
+    titulo: referencia ? 'Tiro de referencia' : d.intento.ejercicio === 'bandeja' ? 'Así fue la bandeja' : 'Así fue el tiro', subtitulo, volver: { href: '#/', texto: 'Inicio' }, ancha: true,
     alSalir: () => { visor?.destruir(); grafico?.destruir(); },
     contenido: cambiar(envoltura, botonesVista,
       referencia && aviso('atencion', h('p', null, NO_ES_META)),

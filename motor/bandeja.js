@@ -1,0 +1,329 @@
+// Bandeja: eventos, fases y mediciones (docs/ejercicios/bandeja.md). Funciones puras.
+// El jugador se mueve y la cámara puede acompañarlo: no hay un nivel de piso fijo. Todo se mide
+// contra referencias locales (el tronco y los pies en ese momento), y lo dudoso se marca estimado.
+import { PUNTOS, otraMano } from './constantes.js';
+import { acotar, angulo, distancia, mediana, redondear } from './geometria.js';
+import { liberacionDe } from './liberacion.js';
+import { calcularConfianza } from './metricas.js';
+
+const COMO_FILMAR = 'Filmá de costado, del lado de la mano que lanza, con el celular fijo a unos 6 m: que entren el aro, los dos pasos y la caída.';
+const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [heurística]
+const QUIETO = 2.5; // largos de tronco por segundo: más lento que eso, el pie está apoyado; tolera el temblor del modelo [heurística]
+const DOS_PIES = 0.06; // largos de tronco entre los pies para despegar con los dos [heurística]
+const CAIDA = 0.5; // s después del primer apoyo (ficha, equilibrio_caida)
+const AMORTIGUA = 0.3; // s (ficha, amortiguacion_caida)
+const LADOS = ['izquierda', 'derecha'];
+
+const medio = (a, b) => (a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a ?? b ?? null);
+const enVentana = (s, i, desde, hasta) => s.t[i] >= desde - 1e-6 && s.t[i] <= hasta + 1e-6;
+
+// Ayudas sobre las series (s de prepararSeries). p usa los puntos estimados si hace falta.
+function ayudas(s) {
+  const p = (n, i) => s.punto(n, i) ?? s.amplia.punto(n, i);
+  const cadera = (i) => medio(p(PUNTOS.izquierda.cadera, i), p(PUNTOS.derecha.cadera, i));
+  const hombro = (i) => medio(p(PUNTOS.izquierda.hombro, i), p(PUNTOS.derecha.hombro, i));
+  const tronco = (i) => { const [a, b] = [hombro(i), cadera(i)]; return a && b ? distancia(a, b) : null; };
+  const pie = (lado, i) => { const [a, b] = [p(PUNTOS[lado].talon, i), p(PUNTOS[lado].punta, i)]; return a && b ? Math.max(a.y, b.y) : (a ?? b)?.y ?? null; };
+  const bajo = (i) => { const ys = LADOS.map((l) => pie(l, i)).filter((y) => y !== null); return ys.length ? Math.max(...ys) : null; };
+  const estimado = (n, i) => s.estimado(n, i);
+  return { p, cadera, hombro, tronco, pie, bajo, estimado };
+}
+
+// Tronco local de referencia: mediana alrededor de i, para que un cuadro raro no lo cambie.
+function troncoCerca(a, s, i) {
+  const v = [];
+  for (let k = Math.max(0, i - 4); k <= Math.min(s.t.length - 1, i + 4); k += 1) { const x = a.tronco(k); if (x) v.push(x); }
+  return mediana(v);
+}
+
+// La cumbre del salto: la cadera más alta con la subida más grande respecto del medio segundo previo.
+function buscarCumbre(s, a, suelta) {
+  let mejor = null;
+  for (let i = 0; i < s.t.length; i += 1) {
+    const c = a.cadera(i);
+    const tr = troncoCerca(a, s, i);
+    if (!c || !tr) continue;
+    let baja = null;
+    for (let k = i - 1; k >= 0 && s.t[i] - s.t[k] <= 0.6; k -= 1) { const q = a.cadera(k); if (q && (baja === null || q.y > baja)) baja = q.y; }
+    if (baja === null) continue;
+    const sube = (baja - c.y) / tr;
+    // Cerca de la suelta vale más: es la bandeja y no un salto cualquiera.
+    const peso = sube + (suelta !== null && Math.abs(s.t[i] - s.t[suelta]) < 0.4 ? 0.2 : 0);
+    if (sube >= SALTO_MINIMO && (!mejor || peso > mejor.peso)) mejor = { indice: i, sube, peso };
+  }
+  return mejor;
+}
+
+// Último cuadro con un pie apoyado antes de la cumbre, y primer apoyo después.
+function buscarApoyos(s, a, cumbre) {
+  const tr = troncoCerca(a, s, cumbre);
+  const arriba = a.bajo(cumbre);
+  if (!tr || arriba === null) return null;
+  let despegue = null;
+  for (let i = cumbre - 1; i >= 1; i -= 1) {
+    const [y, antes] = [a.bajo(i), a.bajo(i - 1)];
+    if (y === null || antes === null) continue;
+    if (y - arriba >= 0.3 * tr && Math.abs(y - antes) <= QUIETO * tr * (s.t[i] - s.t[i - 1])) { despegue = i; break; }
+  }
+  let caida = null;
+  for (let j = cumbre + 1; j < s.t.length - 1; j += 1) {
+    const [y, despues] = [a.bajo(j), a.bajo(j + 1)];
+    if (y === null || despues === null) continue;
+    if (y - arriba >= 0.3 * tr && despues - y <= QUIETO * tr * (s.t[j + 1] - s.t[j])) { caida = j; break; }
+  }
+  return { despegue, caida, tr };
+}
+
+// → eventos de la bandeja, o {motivo}
+export function eventosBandeja(s) {
+  if (!s.tronco || s.t.length < 10) return { motivo: `No se ve bien al jugador. ${COMO_FILMAR}` };
+  const a = ayudas(s);
+  const lib = liberacionDe(s);
+  const cumbre = buscarCumbre(s, a, lib?.cuadro ?? null);
+  if (!cumbre) return { motivo: `No se distingue el salto de la bandeja. ${COMO_FILMAR}` };
+  const apoyos = buscarApoyos(s, a, cumbre.indice);
+  if (!apoyos?.despegue) return { motivo: `No se distingue el despegue: los pies no se ven bien antes del salto. ${COMO_FILMAR}` };
+  const { despegue, tr } = apoyos;
+  const caida = apoyos.caida;
+
+  // Pie de despegue: el más bajo en el último cuadro de apoyo. Control: la otra rodilla es la que sube.
+  const [yi, yd] = [a.pie('izquierda', despegue), a.pie('derecha', despegue)];
+  const dosPies = yi !== null && yd !== null && Math.abs(yi - yd) <= DOS_PIES * tr;
+  const pieDespegue = yi === null ? 'derecha' : yd === null ? 'izquierda' : (yd > yi ? 'derecha' : 'izquierda');
+  const rodillas = LADOS.map((l) => a.p(PUNTOS[l].rodilla, cumbre.indice)?.y ?? null);
+  const subeLibre = rodillas.every((y) => y !== null) ? (rodillas[0] < rodillas[1] ? 'izquierda' : 'derecha') : null;
+  const pieDudoso = yi === null || yd === null || subeLibre === null || subeLibre === pieDespegue;
+
+  // Suelta: la de la pelota si cae en el vuelo; si no, la muñeca más alta (estimada).
+  const fin = caida ?? Math.min(s.t.length - 1, cumbre.indice + Math.round(0.5 / s.intervalo));
+  let suelta = lib && lib.cuadro >= despegue && lib.cuadro <= fin + 2 ? { cuadro: lib.cuadro, metodo: lib.metodo } : null;
+  if (!suelta) {
+    let k = null;
+    for (let i = despegue; i <= fin; i += 1) { const m = a.p(s.lado.muneca, i); if (m && (k === null || m.y < a.p(s.lado.muneca, k).y)) k = i; }
+    suelta = k === null ? null : { cuadro: k, metodo: 'brazo' };
+  }
+
+  // Apoyo del pie de despegue: hacia atrás mientras ese pie siga abajo.
+  let apoyo = despegue;
+  // Se corta cuando ese pie se mueve de verdad (también si baja: el jugador puede acercarse a la cámara).
+  for (let i = despegue - 1; i >= 0 && s.t[despegue] - s.t[i] <= 0.5; i -= 1) { const y = a.pie(pieDespegue, i); if (y === null || Math.abs(y - a.pie(pieDespegue, despegue)) > 0.12 * tr) break; apoyo = i; }
+
+  // Recogida: la pelota llega a las manos y no se separa hasta la suelta. Sin pelota, se estima.
+  let recogida = null;
+  let recogidaVista = false;
+  for (let i = apoyo; i >= 0 && s.t[apoyo] - s.t[i] <= 1.2; i -= 1) {
+    const b = s.pelota(i);
+    if (!b) continue;
+    const cerca = LADOS.some((l) => { const m = a.p(PUNTOS[l].muneca, i); return m && distancia(m, b) <= 0.8 * tr; });
+    if (!cerca) break;
+    recogida = i;
+    recogidaVista = true;
+  }
+  if (recogida === null) recogida = Math.max(0, s.t.findIndex((t) => t >= s.t[apoyo] - 0.5));
+
+  // Hacia dónde va: el avance de la cadera en el medio segundo previo al despegue.
+  const antes = s.t.findIndex((t) => t >= s.t[despegue] - 0.5);
+  const [c0, c1] = [a.cadera(Math.max(0, antes)), a.cadera(despegue)];
+  const signo = c0 && c1 && Math.abs(c1.x - c0.x) > 0.2 * tr ? Math.sign(c1.x - c0.x) : 0;
+
+  return {
+    cumbre: cumbre.indice, despegue, caida, apoyo, recogida, recogidaVista, suelta, dosPies, pieDespegue, pieDudoso, signo, tronco: tr,
+    mano: s.mano, manoEstimada: suelta?.metodo === 'brazo',
+  };
+}
+
+// Las cinco fases de la ficha, con la misma forma que las del tiro libre.
+export function fasesBandeja(s, e) {
+  const fases = [];
+  const poner = (fase, a, b) => { if (a !== null && b !== null && a <= b) fases.push({ fase, inicio: s.t[a], fin: s.t[b], inicio_cuadro: a, fin_cuadro: b }); };
+  poner('aproximacion', 0, Math.max(0, e.recogida - 1));
+  poner('pasos', e.recogida, Math.max(e.recogida, e.apoyo - 1));
+  poner('despegue', e.apoyo, e.despegue);
+  const ultimo = s.t.length - 1;
+  poner('elevacion_suelta', Math.min(ultimo, e.despegue + 1), e.caida === null ? ultimo : Math.max(e.despegue + 1, e.caida - 1));
+  if (e.caida !== null) {
+    let fin = e.caida;
+    while (fin < ultimo && s.t[fin + 1] <= s.t[e.caida] + 1.5) fin += 1;
+    poner('caida', e.caida, fin);
+  }
+  return fases;
+}
+
+const geometria = (tipo, lista, tamano) => ({
+  tipo, puntos: lista.map(({ nombre, p, indice = null }) => ({ indice, nombre, x: p.x / tamano.ancho, y: p.y / tamano.alto })),
+  segmentos: tipo === 'angulo' ? [[0, 1], [1, 2]] : [[0, 1]],
+});
+
+// Inclinación del tronco respecto de la vertical. signo: hacia dónde va (positivo = hacia el aro).
+function inclinacion(a, i, signo) {
+  const [h, c] = [a.hombro(i), a.cadera(i)];
+  if (!h || !c) return null;
+  const v = angulo(h, c, { x: c.x, y: c.y - 1 });
+  return v === null ? null : { modulo: v, valor: signo ? v * (Math.sign(h.x - c.x) * signo || 1) : v, h, c };
+}
+const geometriaTronco = (r, tr, tamano) => geometria('angulo', [{ nombre: 'hombro', p: r.h }, { nombre: 'cadera', p: r.c }, { nombre: 'vertical', p: { x: r.c.x, y: r.c.y - 0.6 * tr } }], tamano);
+const pierna = (lado) => [PUNTOS[lado].cadera, PUNTOS[lado].rodilla, PUNTOS[lado].tobillo];
+
+// Cada medidor: {valor, indice, desde, hasta, indices, geometria, estimado} | {motivo} | null (sin base).
+const MEDIDORES = {
+  pasos_tras_recoger() {
+    // Ficha: medibilidad baja. Un cuadro de diferencia cambia el conteo, y con una sola cámara el pie lejano se tapa.
+    return { motivo: 'Contar los pasos todavía no es confiable con una sola cámara: se va a mostrar más adelante. No es un problema del video.', noVideo: true };
+  },
+
+  pie_despegue({ e, s }) {
+    if (e.dosPies) return { motivo: 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá. No es un error del video.', noVideo: true };
+    const valor = e.pieDespegue !== e.mano ? 1 : 0;
+    const p = PUNTOS[e.pieDespegue];
+    return { valor, indice: e.despegue, desde: e.despegue, hasta: e.despegue, indices: [p.tobillo, p.rodilla, s.lado.muneca], estimado: e.pieDudoso || e.manoEstimada, geometria: null };
+  },
+
+  tronco_despegue({ e, a, s, tamano }) {
+    if (!e.signo) return { motivo: `No se distingue hacia dónde corre el jugador. ${COMO_FILMAR}` };
+    const r = inclinacion(a, e.despegue, e.signo);
+    if (!r) return null;
+    return { valor: redondear(r.valor, 0), indice: e.despegue, desde: e.despegue, hasta: e.despegue, indices: [PUNTOS.izquierda.hombro, PUNTOS.derecha.hombro, PUNTOS.izquierda.cadera, PUNTOS.derecha.cadera], geometria: geometriaTronco(r, e.tronco, tamano), estimado: false };
+  },
+
+  impulso_despegue({ e, a, s, tamano }) {
+    const base = a.cadera(e.despegue);
+    const tr = a.tronco(e.despegue);
+    if (!base || !tr) return null;
+    const fin = e.caida ?? s.t.length - 1;
+    let k = null;
+    for (let i = e.despegue; i <= fin; i += 1) { const c = a.cadera(i); if (c && (k === null || c.y < a.cadera(k).y)) k = i; }
+    if (k === null) return null;
+    const alto = a.cadera(k);
+    return {
+      valor: redondear((base.y - alto.y) / tr, 2), indice: k, desde: e.despegue, hasta: fin, indices: [PUNTOS.izquierda.cadera, PUNTOS.derecha.cadera],
+      // La cámara que acompaña al jugador puede sumar o restar subida.
+      estimado: e.caida === null,
+      geometria: geometria('altura', [{ nombre: 'cadera', p: base }, { nombre: 'cadera_arriba', p: alto }], tamano),
+    };
+  },
+
+  rodilla_libre({ e, a, s, tamano }) {
+    if (e.dosPies) return { motivo: 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá. No es un error del video.', noVideo: true };
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    const libre = otraMano(e.pieDespegue);
+    const [hombro, cadera, rodilla] = [PUNTOS[libre].hombro, PUNTOS[libre].cadera, PUNTOS[libre].rodilla];
+    const hasta = s.t[e.suelta.cuadro] + 0.1;
+    let mejor = null;
+    for (let i = e.despegue; i < s.t.length && s.t[i] <= hasta + 1e-6; i += 1) {
+      const [h, c, r] = [a.p(hombro, i), a.p(cadera, i), a.p(rodilla, i)];
+      const v = h && c && r ? angulo(h, c, r) : null;
+      if (v !== null && (!mejor || v < mejor.v)) mejor = { v, i, h, c, r };
+    }
+    if (!mejor) return null;
+    return {
+      valor: redondear(mejor.v, 0), indice: mejor.i, desde: e.despegue, hasta: Math.max(e.despegue, e.suelta.cuadro), indices: [hombro, cadera, rodilla], estimado: e.pieDudoso,
+      geometria: geometria('angulo', [{ nombre: 'hombro', p: mejor.h, indice: hombro }, { nombre: 'cadera', p: mejor.c, indice: cadera }, { nombre: 'rodilla', p: mejor.r, indice: rodilla }], tamano),
+    };
+  },
+
+  extension_brazo({ e, a, s, tamano }) {
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    const [hombro, codo, muneca] = [s.lado.hombro, s.lado.codo, s.lado.muneca];
+    const t0 = s.t[e.suelta.cuadro];
+    let mejor = null;
+    for (let i = 0; i < s.t.length; i += 1) {
+      if (!enVentana(s, i, t0 - 0.1, t0 + 0.2)) continue;
+      const [h, c, m] = [a.p(hombro, i), a.p(codo, i), a.p(muneca, i)];
+      const v = h && c && m ? angulo(h, c, m) : null;
+      if (v !== null && (!mejor || v > mejor.v)) mejor = { v, i, h, c, m };
+    }
+    if (!mejor) return null;
+    return {
+      valor: redondear(mejor.v, 0), indice: mejor.i, desde: mejor.i, hasta: mejor.i, indices: [hombro, codo, muneca], estimado: e.manoEstimada,
+      geometria: geometria('angulo', [{ nombre: 'hombro', p: mejor.h, indice: hombro }, { nombre: 'codo', p: mejor.c, indice: codo }, { nombre: 'muneca', p: mejor.m, indice: muneca }], tamano),
+    };
+  },
+
+  mirada_tablero({ e, s, puntosVideo }) {
+    const aro = puntosVideo.aro;
+    if (!aro || aro.estimado) return { motivo: `No se ve el aro, y sin él no se puede saber si la cara apunta al tablero. ${COMO_FILMAR}` };
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    const t0 = s.t[e.suelta.cuadro];
+    const valores = [];
+    let k = null;
+    for (let i = 0; i < s.t.length; i += 1) {
+      const m = puntosVideo.cuadros[i].mirada;
+      if (!m || !enVentana(s, i, t0 - 0.1, t0 + 0.1)) continue;
+      const [ax, ay] = [aro.x * puntosVideo.ancho - m.x * puntosVideo.ancho, aro.y * puntosVideo.alto - m.y * puntosVideo.alto];
+      const dif = Math.abs(Math.atan2(m.dy, m.dx) - Math.atan2(ay, ax)) * 180 / Math.PI;
+      valores.push(Math.min(dif, 360 - dif));
+      k = i;
+    }
+    if (!valores.length) return { motivo: `No se distingue la cara en el momento de soltar. ${COMO_FILMAR}` };
+    return { valor: redondear(mediana(valores), 0), indice: k, desde: k, hasta: k, indices: [0, s.lado.ojo, s.lado.oreja], estimado: puntosVideo.cuadros[k].mirada.estimado, geometria: null };
+  },
+
+  equilibrio_caida({ e, a, s, tamano }) {
+    if (e.caida === null) return { motivo: `No se ve la caída: el video termina o el jugador sale del cuadro. ${COMO_FILMAR}` };
+    const hasta = s.t[e.caida] + CAIDA;
+    let mejor = null;
+    let ultimo = e.caida;
+    for (let i = e.caida; i < s.t.length && s.t[i] <= hasta + 1e-6; i += 1) {
+      ultimo = i;
+      const r = inclinacion(a, i, 0);
+      if (r && (!mejor || r.modulo > mejor.r.modulo)) mejor = { r, i };
+    }
+    if (!mejor) return null;
+    return {
+      valor: redondear(mejor.r.modulo, 0), indice: mejor.i, desde: e.caida, hasta: ultimo, indices: [PUNTOS.izquierda.hombro, PUNTOS.derecha.hombro, PUNTOS.izquierda.cadera, PUNTOS.derecha.cadera],
+      estimado: s.t[ultimo] < hasta - 0.1, geometria: geometriaTronco(mejor.r, e.tronco, tamano),
+    };
+  },
+
+  amortiguacion_caida({ e, a, s, tamano }) {
+    if (e.caida === null) return { motivo: `No se ve la caída: el video termina o el jugador sale del cuadro. ${COMO_FILMAR}` };
+    // La pierna que apoya primero: el pie más bajo en el primer apoyo.
+    const [yi, yd] = [a.pie('izquierda', e.caida), a.pie('derecha', e.caida)];
+    const lado = yi === null ? 'derecha' : yd === null ? 'izquierda' : (yd > yi ? 'derecha' : 'izquierda');
+    const [cad, rod, tob] = pierna(lado);
+    const hasta = s.t[e.caida] + AMORTIGUA;
+    let mejor = null;
+    for (let i = e.caida; i < s.t.length && s.t[i] <= hasta + 1e-6; i += 1) {
+      const [c, r, t] = [a.p(cad, i), a.p(rod, i), a.p(tob, i)];
+      const v = c && r && t ? angulo(c, r, t) : null;
+      if (v !== null && (!mejor || v < mejor.v)) mejor = { v, i, c, r, t };
+    }
+    if (!mejor) return null;
+    return {
+      valor: redondear(mejor.v, 0), indice: mejor.i, desde: e.caida, hasta: mejor.i, indices: [cad, rod, tob], estimado: yi === null || yd === null,
+      geometria: geometria('angulo', [{ nombre: 'cadera', p: mejor.c, indice: cad }, { nombre: 'rodilla', p: mejor.r, indice: rod }, { nombre: 'tobillo', p: mejor.t, indice: tob }], tamano),
+    };
+  },
+};
+export const MEDIBLES_BANDEJA = Object.keys(MEDIDORES);
+
+// → {valor, indice, confianza, confianza_detalle, estimado, geometria, alcanza} | {motivo, noVideo?}
+export function medirBandeja(criterio, contexto) {
+  const { s, e } = contexto;
+  if (e.motivo) return { motivo: e.motivo };
+  const r = MEDIDORES[criterio.criterio_id]({ ...contexto, a: ayudas(s) });
+  if (!r) return { motivo: `No se ve bien esa parte del cuerpo en ese momento. ${COMO_FILMAR}` };
+  if (r.motivo) return r;
+  const metodo = criterio.requiere?.includes('salida') && e.suelta?.metodo === 'brazo' ? 'brazo' : 'pelota';
+  const { confianza: producto, factores } = calcularConfianza(s, { indices: r.indices, indice: r.indice, desde: r.desde, hasta: r.hasta, camara: contexto.camara, metodo });
+  const confianza = redondear(acotar(producto, 0, 1), 2);
+  const estimado = Boolean(r.estimado) || r.indices.some((n) => s.estimado(n, r.indice)) || metodo === 'brazo' || confianza < contexto.confianzaMinima;
+  return { valor: r.valor, indice: r.indice, confianza, confianza_detalle: { factores, tope: null }, estimado, geometria: r.geometria ?? null, alcanza: false };
+}
+
+// Datos que se muestran sin juzgar (ficha): los que hoy se pueden calcular con base.
+export function datosBandeja(criterios, { s, e }, instante) {
+  if (e.motivo) return [];
+  const definir = (id) => criterios.datos_sin_juicio?.find((d) => d.id === id) ?? { id, nombre: id, unidad: '', aclaracion: null };
+  const lista = [];
+  const pie = e.dosPies ? 'los dos pies' : `pie ${e.pieDespegue}`;
+  lista.push({ ...definir('mano_y_pie'), valor: `mano ${e.mano}, ${pie}`, momento: instante(e.despegue), estimado: e.pieDudoso || e.manoEstimada });
+  // Velocidad de llegada en largos de tronco por segundo: la cámara que acompaña la reduce.
+  const a = ayudas(s);
+  const antes = s.t.findIndex((t) => t >= s.t[e.despegue] - 0.4);
+  const [c0, c1] = [a.cadera(Math.max(0, antes)), a.cadera(e.despegue)];
+  if (c0 && c1 && e.tronco) {
+    lista.push({ ...definir('velocidad_llegada'), valor: redondear(Math.abs(c1.x - c0.x) / e.tronco / (s.t[e.despegue] - s.t[Math.max(0, antes)]), 1), momento: instante(e.despegue), estimado: true });
+  }
+  return lista;
+}

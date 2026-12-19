@@ -1,4 +1,4 @@
-import { ejecutarPruebas } from './casos.js';
+import { ejecutarPruebas, usarBandeja } from './casos.js';
 import * as motor from '../index.js';
 
 const lista = document.querySelector('#lista');
@@ -7,6 +7,7 @@ const agregar = (texto) => lista.append(Object.assign(document.createElement('li
 try {
   await motor.cargarCriterios();
   const criterios = await (await fetch('criterios.json')).json();
+  usarBandeja(await (await fetch('bandeja.json')).text());
   const { pasaron, fallaron } = await ejecutarPruebas(criterios, ({ nombre, error }) => {
     agregar(error ? `FALLA: ${nombre}. ${error.message}` : `Bien: ${nombre}`);
   });

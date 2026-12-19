@@ -1,0 +1,599 @@
+{
+  "ejercicio": "bandeja",
+  "version": "0.1",
+  "fecha": "2026-12-19",
+  "estado_general": "orientativo",
+  "aviso": "Orientativo: los rangos son propuestas a validar. No hay rangos publicados de la bandeja para ningún grupo de edad.",
+  "fichas": {
+    "criterios": "docs/ejercicios/bandeja.md",
+    "grupos": "docs/ejercicios/grupos-edad.md"
+  },
+  "condiciones": {
+    "recorrido": "En línea recta hacia el aro, paralelo a la línea lateral, por el lado de la mano que suelta, con 1 a 3 botes.",
+    "origen_recorrido": "Decisión de filmación para poder medir con una cámara de costado; no es reglamentaria ni la única forma correcta.",
+    "camara": "Fija y horizontal, a 90° del recorrido y del lado de la mano que suelta, a unos 6 m (5 a 8), a 1,2-1,5 m de altura y sin zoom. Deben verse a la vez los pies y el aro.",
+    "variantes_analizadas": "Mano derecha e izquierda (se espeja la vista). Suelta por encima o por debajo, sin juzgar cuál. Uno o dos pasos.",
+    "variantes_no_analizadas": "Reversa, paso europeo, bandeja a dos manos con contacto y bombita."
+  },
+  "pelotas": {
+    "5": { "diametro_m": 0.22, "verificado": false },
+    "6": { "diametro_m": 0.23, "verificado": false },
+    "7": { "diametro_m": 0.242, "verificado": true }
+  },
+  "grupos": [
+    {
+      "grupo_edad": "premini",
+      "nombre": "Mosquitos y Premini",
+      "edad_min": 6,
+      "edad_max": 9,
+      "categorias_cab": [
+        { "nombre": "Mosquitos", "codigo": "U7", "edad_min": 6, "edad_max": 7, "verificado": true },
+        { "nombre": "Premini", "codigo": "U9", "edad_min": 8, "edad_max": 9, "verificado": true }
+      ],
+      "pelota": { "femenina": 5, "masculina": 5, "depende_de_rama": false, "texto": "N.º 5" },
+      "aro_m": 2.6,
+      "max_correcciones": 1,
+      "que_cambia": [
+        "Se prioriza respetar los pasos y caer en equilibrio.",
+        "Se tolera terminar con las dos manos o desde abajo, y no saltar: con el aro a 2,60 m muchos chicos llegan así.",
+        "Todavía no se evalúan la altura del salto ni el brazo estirado al soltar.",
+        "Conviene empezar parado al lado del aro, después con un paso y después con dos."
+      ]
+    },
+    {
+      "grupo_edad": "mini",
+      "nombre": "Mini",
+      "edad_min": 10,
+      "edad_max": 11,
+      "categorias_cab": [
+        { "nombre": "Mini", "codigo": "U11", "edad_min": 10, "edad_max": 11, "verificado": true }
+      ],
+      "pelota": { "femenina": 5, "masculina": 5, "depende_de_rama": false, "texto": "N.º 5" },
+      "aro_m": 2.6,
+      "max_correcciones": 2,
+      "que_cambia": [
+        "Se prioriza despegar con el pie contrario a la mano y subir la rodilla del lado de la mano.",
+        "Se tolera que la bandeja con la mano no hábil salga peor: es esperable.",
+        "Todavía no se usan rangos de adultos.",
+        "Respecto del grupo anterior, se suman el brazo estirado al soltar y la altura del salto, como detalle."
+      ]
+    },
+    {
+      "grupo_edad": "juveniles",
+      "nombre": "Infantil a Juvenil",
+      "edad_min": 12,
+      "edad_max": 17,
+      "categorias_cab": [
+        { "nombre": "Infantil", "codigo": "U13", "edad_min": 12, "edad_max": 13, "verificado": true },
+        { "nombre": "Cadetes", "codigo": "U15", "edad_min": 14, "edad_max": 15, "verificado": true },
+        { "nombre": "Juveniles", "codigo": "U17", "edad_min": 16, "edad_max": 17, "verificado": true }
+      ],
+      "pelota": {
+        "femenina": 6,
+        "masculina": 7,
+        "depende_de_rama": true,
+        "texto": "N.º 6 en U13 y en femenino; n.º 7 en U15 y U17 masculino"
+      },
+      "aro_m": 3.05,
+      "max_correcciones": 3,
+      "que_cambia": [
+        "Se prioriza despegar hacia arriba, con el pie correcto y sin pasos de más.",
+        "Se tolera que el ritmo de los pasos cambie por un tiempo, por el aro más alto, la pelota más grande o un estirón.",
+        "Todavía no se usan rangos de adultos.",
+        "Respecto de Mini, el aro sube a 3,05 m y la altura del salto pasa a ser principal."
+      ]
+    },
+    {
+      "grupo_edad": "mayores",
+      "nombre": "U21 y Mayores",
+      "edad_min": 18,
+      "edad_max": null,
+      "categorias_cab": [
+        { "nombre": "U21", "codigo": "U21", "edad_min": 18, "edad_max": 21, "verificado": true },
+        { "nombre": "Mayores", "codigo": null, "edad_min": 22, "edad_max": null, "verificado": false }
+      ],
+      "pelota": { "femenina": 6, "masculina": 7, "depende_de_rama": true, "texto": "N.º 6 en femenino y n.º 7 en masculino" },
+      "aro_m": 3.05,
+      "max_correcciones": 3,
+      "que_cambia": [
+        "Se prioriza un final controlado y equilibrado. Saltar más no significa mejor bandeja.",
+        "Se toleran estilos distintos: por debajo, con un paso o con el pie del mismo lado a propósito.",
+        "Respecto de Infantil a Juvenil, el pie de despegue pasa a ser un detalle."
+      ]
+    }
+  ],
+  "categorias_no_incluidas": [
+    {
+      "nombre": "Pulguitas",
+      "codigo": "U5",
+      "edad_min": 4,
+      "edad_max": 5,
+      "motivo": "La CAB sugiere otra pelota (n.º 3) y otro aro (1,80 m) y no hay base para proponer criterios."
+    }
+  ],
+  "dimensiones": [
+    { "id": "angulos", "nombre": "Ángulos y postura" },
+    { "id": "fuerza", "nombre": "Impulso", "aclaracion": "Calculado con la subida y la velocidad del cuerpo. Un video no mide fuerza." },
+    { "id": "motricidad", "nombre": "Motricidad" }
+  ],
+  "eventos": {
+    "bote": "La pelota llega a su punto más bajo cerca del nivel del piso y vuelve a subir.",
+    "recogida": "Primer cuadro, después del último bote, en que la pelota queda entre las dos manos o sube junto con una mano sin volver a bajar al piso. Si recibió un pase, primer cuadro con la pelota en las manos. Si la pelota no se ve, se estima con las muñecas y se marca estimado.",
+    "apoyo": "Un pie toca el piso cuando el talón o la punta llegan al nivel del piso y casi no se mueven en vertical durante al menos 2 cuadros a 30 por segundo. Nivel del piso: la altura más baja de los pies en esa zona de la imagen.",
+    "despegue": "Último apoyo antes del vuelo en el que se suelta la pelota. Si los dos pies dejan el piso con hasta 1 cuadro de diferencia, es despegue_dos_pies.",
+    "suelta": "Primer cuadro en que la pelota se separa de la mano y sigue alejándose, como en el tiro libre.",
+    "estable": "La cadera se mueve en horizontal menos de 0,5 largos de tronco por segundo durante 0,2 s.",
+    "nota": "Definiciones prácticas, a ajustar con videos reales."
+  },
+  "fases": [
+    { "id": "aproximacion", "nombre": "Aproximación", "inicio": "Primer cuadro del video", "fin": "Cuadro anterior a la recogida", "criterios": [], "no_aplica": ["angulos", "fuerza", "motricidad"], "descriptiva": true },
+    { "id": "pasos", "nombre": "Recogida y pasos", "inicio": "Recogida", "fin": "Cuadro anterior al apoyo del pie de despegue", "criterios": ["pasos_tras_recoger"], "no_aplica": ["angulos", "fuerza"] },
+    { "id": "despegue", "nombre": "Despegue", "inicio": "Apoyo del pie de despegue", "fin": "Último cuadro con ese pie en el piso", "criterios": ["pie_despegue", "tronco_despegue", "impulso_despegue"], "no_aplica": [] },
+    { "id": "elevacion_suelta", "nombre": "Elevación y suelta", "inicio": "Cuadro siguiente al despegue", "fin": "Cuadro anterior al primer apoyo de la caída", "criterios": ["rodilla_libre", "extension_brazo", "mirada_tablero"], "no_aplica": ["fuerza"] },
+    { "id": "caida", "nombre": "Caída", "inicio": "Primer apoyo después de la suelta", "fin": "Queda estable, 1,5 s después o termina el video", "criterios": ["equilibrio_caida", "amortiguacion_caida"], "no_aplica": ["fuerza"] }
+  ],
+  "regla_tilde": {
+    "confianza_para_visto": 0.4,
+    "estados_criterio": {
+      "bien": "objetivo_min - tolerancia <= valor <= objetivo_max + tolerancia; null = sin límite de ese lado. También si el margen de error conocido cruza el límite: ante la duda no se corrige, y se marca estimado",
+      "a_mejorar": "el valor queda fuera de ese intervalo",
+      "sin_dato": "no hay ninguna base para medir ni para estimar, o se da una situación de no_evaluar_si (el motivo lo explica)",
+      "sin_criterio": "no hay rango para el grupo; no cuenta para la fase"
+    },
+    "estimado": {
+      "criterio": "true si algún dato necesario (puntos, pies, pelota, cara, aro, recogida, despegue o salida) fue estimado, si la confianza es menor que confianza_para_visto, si la ventana de medición quedó incompleta o si el margen de error conocido cruza el límite. En pasos_tras_recoger, también si un apoyo empieza hasta 2 cuadros antes o después de la recogida: ese apoyo se toma como paso cero",
+      "fase_y_dimension": "true si el estado no se mantendría usando solo los criterios no estimados",
+      "fase_y_dimension_detalle": [
+        "bien: true si algún principal es estimado; en una dimensión sin principales, si todos sus criterios medidos son estimados",
+        "a_mejorar por principales: true si todos los principales a_mejorar son estimados",
+        "a_mejorar por secundarios: true si los secundarios a_mejorar no estimados son menos de dos en una fase, o ninguno en una dimensión"
+      ],
+      "texto": "Estimado",
+      "validacion": "Las mediciones estimadas no se usan para validar rangos ni para calcular la precisión."
+    },
+    "estados_fase_en_orden": [
+      { "estado": "no_aplica", "condicion": "la fase es descriptiva (descriptiva: true): no tiene criterios en esta versión" },
+      { "estado": "sin_dato", "condicion": "no se pudo ubicar ni estimar la fase" },
+      { "estado": "a_mejorar", "condicion": "al menos un criterio principal está a_mejorar" },
+      { "estado": "sin_dato", "condicion": "al menos un criterio principal está sin_dato" },
+      { "estado": "a_mejorar", "condicion": "dos o más criterios secundarios están a_mejorar" },
+      { "estado": "bien", "condicion": "todos los principales están bien y hay como máximo un secundario a_mejorar" }
+    ],
+    "estados_dimension_en_orden": [
+      { "estado": "no_aplica", "condicion": "no hay criterios con rango para ese grupo, fase y dimensión" },
+      { "estado": "a_mejorar", "condicion": "al menos un criterio está a_mejorar" },
+      { "estado": "sin_dato", "condicion": "al menos un principal está sin_dato, o no se midió ningún criterio" },
+      { "estado": "bien", "condicion": "en los demás casos" }
+    ],
+    "notas": [
+      "El estado bien se muestra con un tilde.",
+      "Un criterio estimado cuenta igual que uno visto. El tilde o el a_mejorar que dependa de él lleva siempre la marca estimado.",
+      "Un secundario sin_dato no impide el tilde, pero se informa.",
+      "Si hay tilde con un secundario a_mejorar, se muestra como detalle para pulir.",
+      "Mientras los criterios no estén validados, el tilde se rotula orientativo.",
+      "Si el jugador despega con los dos pies, pie_despegue y rodilla_libre quedan sin evaluar con el motivo 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá'. No es un error del video."
+    ]
+  },
+  "criterios": [
+    {
+      "criterio_id": "pasos_tras_recoger",
+      "nombre": "Pasos después de recoger",
+      "fase": "pasos",
+      "dimension": "motricidad",
+      "unidad": "apoyos",
+      "puntos": ["talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho", "muneca_izquierda", "muneca_derecha", "pelota"],
+      "metrica": "Cantidad de apoyos de un pie desde la recogida hasta el despegue, incluido el apoyo del pie de despegue. Un pie que ya estaba apoyado en el cuadro de la recogida no cuenta (paso cero). Un apoyo simultáneo de los dos pies cuenta como uno.",
+      "instante": "Desde la recogida hasta el último cuadro del despegue. Se informa el cuadro de cada apoyo; momento = cuadro del apoyo que excede el límite, o el del despegue si está bien.",
+      "requiere": ["pose", "pies", "pelota", "recogida", "despegue"],
+      "reglamentario": true,
+      "medibilidad": "baja",
+      "medibilidad_motivo": "La recogida es difícil de fijar en un cuadro, el pie lejano se tapa y un cuadro de diferencia cambia el conteo de 2 a 3. Conviene mostrarlo como dato aunque no se active.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 2], "tolerancia": 0, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 2], "tolerancia": 0, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 2], "tolerancia": 0, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 2], "tolerancia": 0, "peso": "principal", "prioridad": 1, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "Diste más de dos pasos con la pelota en las manos.",
+            "como": "Agarrá la pelota y decí: ¡uno, dos, arriba!",
+            "por_que": "Con dos pasos llegás justo y no te cobran pasos.",
+            "ejercicio_correctivo": "\"Uno, dos, ¡arriba!\". Dos aros o marcas en el piso antes del tablero: pisar una, pisar la otra y saltar a dejar la pelota. Primero caminando y sin bote. Un juego de 3 minutos; cada bandeja con dos pasos vale un punto."
+          },
+          "si_bajo": null,
+          "bien": "¡Justo dos pasos, muy bien!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Diste más de dos pasos después de agarrar la pelota.",
+            "como": "Agarrá la pelota y contá en voz baja: uno, dos y arriba.",
+            "por_que": "Es la regla: con un tercer paso te cobran pasos y perdés la pelota.",
+            "ejercicio_correctivo": "Dos marcas en el piso para los pasos. Primero sin bote, después con un bote. 3 series de 5 bandejas con cada mano."
+          },
+          "si_bajo": null,
+          "bien": "Bien: respetaste los pasos."
+        }
+      ],
+      "razonamiento": "Es la regla de avance ilegal: quien recibe en movimiento o al terminar un dribbling puede dar dos pasos para detenerse, pasar o lanzar, contados después de tener el control [B1]. Uno o dos apoyos están bien. Leí la regla en el material de árbitros de FIBA de 2017, no en el reglamento vigente, y no pude confirmar si la CAB la modifica en U9, U11 y U13: por eso el respaldo queda como criterio de entrenador hasta confirmarlo. Desde U15 rigen las reglas FIBA.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.2 y 7; regla FIBA Art. 25 [B1], a confirmar en el reglamento vigente y en la CAB" }
+    },
+    {
+      "criterio_id": "pie_despegue",
+      "nombre": "Pie de despegue",
+      "fase": "despegue",
+      "dimension": "motricidad",
+      "unidad": "coincide (1 = pie contrario a la mano que suelta, 0 = mismo lado)",
+      "puntos": ["tobillo_izquierdo", "tobillo_derecho", "rodilla_izquierda", "rodilla_derecha", "muneca_izquierda", "muneca_derecha", "pelota"],
+      "metrica": "1 si el pie de despegue es el contrario a la mano que suelta la pelota; 0 si es del mismo lado. Mano que suelta: la muñeca más cercana a la pelota en la suelta. Pie de despegue: el último en dejar el piso. Control cruzado: la rodilla libre (la que sube) debe ser la de la otra pierna.",
+      "instante": "Último cuadro del despegue.",
+      "requiere": ["pose", "pies", "despegue", "salida"],
+      "no_evaluar_si": ["despegue_dos_pies"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "De costado, el modelo del cuerpo puede confundir el pie izquierdo con el derecho. Ayuda que la rodilla libre queda del lado de la cámara y se ve bien.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 3, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 5, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Saltaste con el pie del mismo lado que la mano.",
+            "como": "Mano derecha, pie izquierdo. Saltá con el pie de la otra mano.",
+            "por_que": "Así subís en equilibrio y más cerca del aro.",
+            "ejercicio_correctivo": "\"Chocá los cinco con la pared\". Sin pelota, al lado de una pared: apoyar el pie contrario a la mano, subir la rodilla y la mano del mismo lado y tocar alto. 5 por cada lado; después lo mismo con la pelota, al lado del aro."
+          },
+          "si_alto": null,
+          "bien": "¡Saltaste con el pie justo!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Despegás con el pie del mismo lado que la mano que tira.",
+            "como": "Con la mano derecha, despegá con el pie izquierdo; con la izquierda, con el derecho. Probalo primero sin bote.",
+            "por_que": "Con el pie contrario podés subir la rodilla del lado de la mano y llevar la pelota más alta y protegida.",
+            "ejercicio_correctivo": "Al lado del aro y sin bote: un paso con el pie de la mano, despegue con el otro y bandeja. Después dos pasos y después con un bote. 3 series de 5 con cada mano."
+          },
+          "si_alto": null,
+          "bien": "Bien: despegaste con el pie correcto."
+        }
+      ],
+      "razonamiento": "Despegar con el pie contrario a la mano es lo que se enseña en minibásquet [B2, B4]; lo leí solo en extractos de un buscador y no encontré un estudio de eficacia. No es una regla: saltar con el otro pie es legal. Secundario en premini porque suele ser una etapa, sobre todo con la mano no hábil, y en mayores porque algunos lo usan a propósito.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.3" }
+    },
+    {
+      "criterio_id": "tronco_despegue",
+      "nombre": "Tronco al despegar",
+      "fase": "despegue",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["hombro", "cadera", "vertical"],
+      "metrica": "Ángulo entre la línea cadera-hombro y la vertical, con signo. Positivo = inclinado hacia el aro. Dirección: la del recorrido del jugador hacia el aro.",
+      "instante": "Último cuadro del despegue.",
+      "requiere": ["pose", "despegue"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "Hombros y caderas se ven bien de costado.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [-20, 40], "tolerancia": 10, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [-15, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Al saltar, tu cuerpo se fue para atrás.",
+            "como": "Saltá con el pecho arriba del pie que salta.",
+            "por_que": "Así subís derecho hacia el aro.",
+            "ejercicio_correctivo": "\"Tocá el cielo\". Desde dos pasos y sin pelota, saltar y tocar bien alto una marca o la red. 5 veces y después 5 bandejas."
+          },
+          "si_alto": {
+            "que": "Al saltar, te tiraste para adelante.",
+            "como": "Saltá para arriba, como para tocar el cielo.",
+            "por_que": "Así no chocás y la pelota llega suave.",
+            "ejercicio_correctivo": "\"Tocá el cielo\". Desde dos pasos y sin pelota, saltar y tocar bien alto una marca o la red. 5 veces y después 5 bandejas."
+          },
+          "bien": "¡Saltaste derechito!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Al despegar, el tronco se va hacia atrás.",
+            "como": "Llevá el pecho encima del pie que despega.",
+            "por_que": "Echado hacia atrás, el impulso se aleja del aro.",
+            "ejercicio_correctivo": "Bandejas a media velocidad pensando solo en subir con el pecho arriba. Más velocidad cada 5 bandejas derechas. 3 series de 5."
+          },
+          "si_alto": {
+            "que": "Al despegar, el tronco se va muy hacia adelante.",
+            "como": "En el último paso, frená un poco y subí con el pecho arriba.",
+            "por_que": "Si te tirás hacia el aro, la pelota pega fuerte en el tablero y caés desordenado.",
+            "ejercicio_correctivo": "Bandejas a media velocidad pensando solo en subir. Más velocidad cada 5 bandejas derechas. 3 series de 5."
+          },
+          "bien": "Bien: despegaste con el tronco estable."
+        }
+      ],
+      "razonamiento": "No encontré valores publicados. En carrera es normal ir algo inclinado hacia adelante, por eso el rango es asimétrico y amplio: solo señala inclinaciones muy visibles. Más amplio en premini.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.3" }
+    },
+    {
+      "criterio_id": "impulso_despegue",
+      "nombre": "Despegue hacia arriba",
+      "fase": "despegue",
+      "dimension": "fuerza",
+      "unidad": "largos de tronco",
+      "puntos": ["cadera", "hombro"],
+      "metrica": "Altura máxima del punto medio de las caderas durante el vuelo menos su altura en el último cuadro del despegue, dividida por el largo del tronco (cadera-hombro) en ese cuadro. Expresa el impulso vertical: más subida implica más velocidad hacia arriba al despegar. No mide fuerza.",
+      "instante": "Desde el último cuadro del despegue hasta el primer apoyo de la caída.",
+      "requiere": ["pose", "despegue"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "La cadera se ve bien, pero si el jugador no corre paralelo a la cámara la escala cambia y la subida se deforma. Depende de ubicar bien el despegue.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [0.15, null], "tolerancia": 0.05, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [0.2, null], "tolerancia": 0.05, "peso": "principal", "prioridad": 3, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [0.2, null], "tolerancia": 0.05, "peso": "principal", "prioridad": 2, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Casi no despegás del piso: pasás corriendo.",
+            "como": "En el último paso, empujá el piso hacia arriba, como para tocar la red.",
+            "por_que": "Si subís, dejás la pelota más cerca del aro.",
+            "ejercicio_correctivo": "\"Tocá la red\". Desde dos pasos y sin pelota, saltar a tocar una marca alta o la red. 5 veces; después 5 bandejas buscando la misma subida. 3 series."
+          },
+          "si_alto": null,
+          "bien": "Bien: despegaste hacia arriba."
+        }
+      ],
+      "razonamiento": "El piso solo busca señalar despegues casi nulos. No hay premio ni tope por saltar más. Sin criterio en premini: con el aro a 2,60 m muchos chicos llegan sin saltar y no hay base para pedirles altura. Los números son una propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.3" }
+    },
+    {
+      "criterio_id": "rodilla_libre",
+      "nombre": "Rodilla del lado de la mano",
+      "fase": "elevacion_suelta",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["hombro", "cadera", "rodilla"],
+      "metrica": "Ángulo interno de la cadera de la pierna que no despega, entre la línea cadera-hombro y la línea cadera-rodilla. Parado = 180; muslo horizontal con el tronco derecho ≈ 90.",
+      "instante": "Valor mínimo desde el último cuadro del despegue hasta 0,1 s después de la suelta.",
+      "requiere": ["pose", "despegue", "salida"],
+      "no_corregir_si": ["pie_despegue"],
+      "no_evaluar_si": ["despegue_dos_pies"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "Con la cámara del lado de la mano, la pierna libre queda cerca de la cámara. Baja si se filma del otro lado.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 135], "tolerancia": 15, "peso": "secundario", "prioridad": 4, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 125], "tolerancia": 15, "peso": "principal", "prioridad": 3, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 115], "tolerancia": 10, "peso": "principal", "prioridad": 4, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 115], "tolerancia": 10, "peso": "principal", "prioridad": 3, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "La rodilla casi no subió al saltar.",
+            "como": "Subí la rodilla del lado de la mano, como si subieras un escalón alto.",
+            "por_que": "La rodilla te ayuda a subir más.",
+            "ejercicio_correctivo": "\"El escalón alto\". Sin pelota: paso y saltito subiendo la rodilla, como en una escalera gigante. 5 por lado; después 5 bandejas."
+          },
+          "si_bajo": null,
+          "bien": "¡Qué rodilla tan alta!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "La rodilla del lado de la mano sube poco al despegar.",
+            "como": "Subí esa rodilla hacia la pelota mientras despegás.",
+            "por_que": "La rodilla te ayuda a subir y a proteger la pelota.",
+            "ejercicio_correctivo": "Despegues sin pelota subiendo la rodilla hasta la altura de la cadera, 5 por lado; después 5 bandejas buscando lo mismo. 3 series."
+          },
+          "si_bajo": null,
+          "bien": "Bien: subiste la rodilla con fuerza."
+        }
+      ],
+      "razonamiento": "Subir la rodilla del lado de la mano es enseñanza habitual; en [B2] aparece solo en la paráfrasis de un buscador. 135° es el muslo apenas levantado y 115°, claramente arriba sin llegar a horizontal (geometría, no datos publicados). No se corrige si el pie de despegue está mal: primero el pie.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4" }
+    },
+    {
+      "criterio_id": "extension_brazo",
+      "nombre": "Brazo estirado al soltar",
+      "fase": "elevacion_suelta",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["hombro", "codo", "muneca"],
+      "metrica": "Ángulo interno del codo del brazo que suelta. Extendido = 180.",
+      "instante": "Valor máximo desde 0,1 s antes hasta 0,2 s después de la suelta.",
+      "requiere": ["pose", "salida"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "El brazo está del lado de la cámara, pero la pelota y el tablero pueden taparlo, y la suelta puede quedar estimada con el brazo.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [150, null], "tolerancia": 10, "peso": "principal", "prioridad": 4, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [150, null], "tolerancia": 10, "peso": "principal", "prioridad": 5, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [150, null], "tolerancia": 10, "peso": "principal", "prioridad": 4, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Soltás la pelota con el brazo doblado.",
+            "como": "Llevá la pelota bien arriba y estirá el brazo hasta dejarla en el tablero.",
+            "por_que": "Con el brazo estirado la pelota sale más cerca del aro y es más difícil que te la tapen.",
+            "ejercicio_correctivo": "\"Dejala en el estante\". Parado al lado del aro: un paso, despegue y apoyar la pelota en el cuadrado con el brazo estirado. 3 series de 5 con cada mano."
+          },
+          "si_alto": null,
+          "bien": "Muy bien: estiraste el brazo hasta el final."
+        }
+      ],
+      "razonamiento": "Solo señala el brazo claramente doblado. El piso es más bajo que en el tiro libre (160) porque en la bandeja se deja la pelota cerca del tablero y, con la suelta por debajo, el codo no siempre termina recto. Sin criterio en premini: terminar con las dos manos o desde abajo suele ser la forma de llegar al aro. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4" }
+    },
+    {
+      "criterio_id": "mirada_tablero",
+      "nombre": "Cara hacia el tablero",
+      "fase": "elevacion_suelta",
+      "dimension": "motricidad",
+      "unidad": "grados",
+      "puntos": ["oreja", "ojo", "nariz", "aro"],
+      "metrica": "Diferencia, sin signo, entre la dirección de la cara y la línea que va del ojo al centro del aro. 0 = la cara apunta al aro. Es la orientación de la cara, no de las pupilas.",
+      "instante": "Mediana desde 0,1 s antes hasta 0,1 s después de la suelta.",
+      "requiere": ["pose", "cara", "aro", "salida"],
+      "medibilidad": "baja",
+      "medibilidad_motivo": "De costado y con la cabeza hacia arriba, la cara se ve mal; además necesita el aro detectado o estimado.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "No mirabas el aro cuando soltaste la pelota.",
+            "como": "Mirá el cuadradito del tablero desde que agarrás la pelota.",
+            "por_que": "Mirar adónde va la pelota ayuda a apuntar.",
+            "ejercicio_correctivo": "\"¿Qué color?\". Pegar un papel de color en el cuadrado del tablero y cambiarlo entre bandejas: decir el color antes de soltar. Un juego de 3 minutos."
+          },
+          "si_bajo": null,
+          "bien": "¡Miraste el aro!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Tu cara no apunta al tablero cuando soltás.",
+            "como": "Elegí un punto del cuadrado del tablero al agarrar la pelota y no lo pierdas.",
+            "por_que": "Tener el objetivo a la vista ayuda a dejar la pelota en el lugar justo.",
+            "ejercicio_correctivo": "Papel de color en el cuadrado, que alguien cambia entre bandejas: decir el color antes de soltar. 3 series de 5."
+          },
+          "si_bajo": null,
+          "bien": "Bien: tenías la cara hacia el tablero al soltar."
+        }
+      ],
+      "razonamiento": "Mirar el objetivo es enseñanza habitual. El rango es ancho porque la cara no coincide con la mirada. Secundario en todos los grupos por la medición.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4" }
+    },
+    {
+      "criterio_id": "equilibrio_caida",
+      "nombre": "Equilibrio al caer",
+      "fase": "caida",
+      "dimension": "motricidad",
+      "unidad": "grados",
+      "puntos": ["hombro", "cadera", "vertical"],
+      "metrica": "Mayor ángulo entre la línea cadera-hombro y la vertical, sin signo.",
+      "instante": "Desde el primer apoyo de la caída hasta 0,5 s después. Si el video termina antes, se usa lo que haya y se marca estimado.",
+      "requiere": ["pose", "pies", "salida"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "Hombros y caderas se ven bien; solo necesita ubicar el primer apoyo.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 45], "tolerancia": 10, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 40], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "Al caer, tu cuerpo se fue para un lado.",
+            "como": "Caé con los dos pies y quedate quieto como una estatua.",
+            "por_que": "Así terminás parado y listo para seguir jugando.",
+            "ejercicio_correctivo": "\"Estatua bajo el aro\". Después de cada bandeja, caer y quedarse quieto contando hasta 2. Un juego de 3 minutos; cada estatua vale un punto."
+          },
+          "si_bajo": null,
+          "bien": "¡Caíste como una estatua!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al caer, el tronco se va mucho de la vertical.",
+            "como": "Caé con los dos pies y el pecho arriba, y frená un segundo.",
+            "por_que": "Caer en equilibrio te deja listo para la jugada siguiente.",
+            "ejercicio_correctivo": "Bandejas a media velocidad terminando quieto dos segundos. Más velocidad cada 5 caídas estables. 3 series de 5."
+          },
+          "si_bajo": null,
+          "bien": "Bien: caíste en equilibrio."
+        }
+      ],
+      "razonamiento": "Terminar en equilibrio es una prioridad del grupo premini (grupos-edad.md, sección 2). No encontré valores publicados; el límite solo señala cuerpos que se van claramente.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.5" }
+    },
+    {
+      "criterio_id": "amortiguacion_caida",
+      "nombre": "Caída suave",
+      "fase": "caida",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["cadera", "rodilla", "tobillo"],
+      "metrica": "Menor ángulo interno de rodilla de la pierna que apoya primero. Extendida = 180. Si esa pierna no se ve, se usa la rodilla más visible y se marca estimado.",
+      "instante": "Desde el primer apoyo de la caída hasta 0,3 s después.",
+      "requiere": ["pose", "pies", "salida"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "La pierna que apoya primero puede ser la lejana a la cámara.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 155], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "Caíste con las piernas duras.",
+            "como": "Caé suave como un gato, doblando las rodillas.",
+            "por_que": "Así caés sin ruido y en equilibrio.",
+            "ejercicio_correctivo": "\"Caída de gato\". Saltar en el lugar y caer sin hacer ruido. 5 saltos; después 5 bandejas cayendo como un gato."
+          },
+          "si_bajo": null,
+          "bien": "¡Caíste suave como un gato!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Caés con la pierna casi recta.",
+            "como": "Al tocar el piso, doblá las rodillas y caé sin hacer ruido.",
+            "por_que": "Caer suave te da control para frenar y seguir jugando.",
+            "ejercicio_correctivo": "Saltos en el lugar cayendo sin ruido, 2 series de 5; después 5 bandejas buscando la misma caída."
+          },
+          "si_bajo": null,
+          "bien": "Bien: caíste suave."
+        }
+      ],
+      "razonamiento": "Solo señala caídas con la pierna casi recta. Es una indicación técnica de control, no de prevención de lesiones: GrowB no diagnostica. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.5" }
+    }
+  ],
+  "datos_sin_juicio": [
+    { "id": "velocidad_llegada", "nombre": "Velocidad de llegada", "unidad": "largos de tronco por segundo", "aclaracion": "Velocidad horizontal de la cadera en la recogida. Depende del ejercicio; más rápido no es mejor." },
+    { "id": "cantidad_botes", "nombre": "Botes", "unidad": "botes", "aclaracion": "Lo decide el ejercicio." },
+    { "id": "largo_pasos", "nombre": "Largo de cada paso", "unidad": "largos de tronco", "aclaracion": "Se suele enseñar primero largo y después corto, pero no encontré base para un rango." },
+    { "id": "duracion_pasos", "nombre": "Duración de cada paso", "unidad": "segundos", "aclaracion": "Sin base para proponer un rango." },
+    { "id": "direccion_salto", "nombre": "Dirección del salto", "unidad": "grados sobre la horizontal", "aclaracion": "Dirección de la velocidad de la cadera al despegar. Sin datos de bandeja, ni en chicos ni en adultos." },
+    { "id": "altura_suelta", "nombre": "Altura de la pelota al soltar", "unidad": "largos de tronco sobre la cabeza", "aclaracion": "Depende de la estatura y del aro." },
+    { "id": "tipo_suelta", "nombre": "Tipo de suelta", "unidad": "por encima | por debajo | sin dato", "aclaracion": "Es estilo y de costado no siempre se distingue: no se juzga." },
+    { "id": "mano_y_pie", "nombre": "Mano que suelta y pie de despegue", "unidad": "derecha | izquierda", "aclaracion": "Identificación (RF-20)." }
+  ],
+  "observaciones_no_medibles": [
+    "Proteger la pelota con el cuerpo y llevarla firme durante los pasos.",
+    "Usar el cuadrado del tablero y dónde pega la pelota.",
+    "Leer al defensor y elegir el lado.",
+    "Recogida en un tiempo o en dos tiempos."
+  ],
+  "fuentes": [
+    { "id": "B1", "cita": "FIBA Referee Department (2017). Rules 2017+, Art. 25 Travelling, v1.0", "poblacion": "Material de capacitación de árbitros. Leído con extracción automática; no es el reglamento vigente", "url": "https://docs.google.com/presentation/d/1XraTMdNAsP1WkZXIqS4oMhWGucBU33zn/htmlpresent" },
+    { "id": "B2", "cita": "FIBA WABC, páginas de formación de entrenadores sobre los pies en la bandeja", "poblacion": "Enseñanza. Solo extractos de un buscador; el sitio no respondió", "url": "https://wabc.fiba.com/?p=424" },
+    { "id": "B3", "cita": "FIBA WABC. Start Coaching: Activities Book", "poblacion": "Enseñanza. Solo un extracto de un buscador", "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-start-coaching-eng-activities-book.pdf" },
+    { "id": "B4", "cita": "FIBA Oceania. Mini Basketball Coaching Manual (copia en Scribd)", "poblacion": "Enseñanza. Solo un extracto de un buscador", "url": "https://www.scribd.com/document/445319918/mini-bball-coaching-copy" },
+    { "id": "B5", "cita": "Chang, Cesario-Ketchum y Hsieh (2012). The effects of fatigue during the take-off phase of a basketball lay-up. ISBS Proceedings", "poblacion": "7 varones adultos recreativos. Solo el resumen, sin valores. No respalda ningún rango", "url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/5325" }
+  ]
+}

@@ -4,7 +4,8 @@ import { categoriasDe, describir, revisarCriterios } from './criterios.js';
 import { buscarAro, seguirAro } from './aro.js';
 import { calcularDatos } from './datos.js';
 import { ErrorGrowB } from './errores.js';
-import { evaluarCon, revisarPuntos } from './evaluacion.js';
+import { evaluarBandejaCon, evaluarCon, revisarPuntos } from './evaluacion.js';
+import { MEDIBLES_BANDEJA } from './bandeja.js';
 import { mediana, redondear } from './geometria.js';
 import { crearSeguidor, zonaDeLejano } from './jugador.js';
 import { detectarMano, direccion, liberacionDe } from './liberacion.js';
@@ -22,20 +23,28 @@ export { ErrorGrowB };
 const DIAMETRO_MEDIO = 0.23; // m. Solo para el dibujo del vuelo: la categoría todavía no se conoce.
 
 let criterios = null;
+let criteriosBandeja = null; // copia de docs/ejercicios/bandeja_criterios.json
 let detector = null; // promesa; solo si se llamó a prepararModelo()
 
-export async function cargarCriterios() {
-  if (criterios) return;
-  let datos;
+async function leerJson(nombre) {
   try {
-    const r = await fetch(new URL('criterios.json', import.meta.url));
+    const r = await fetch(new URL(nombre, import.meta.url));
     if (!r.ok) throw new Error(String(r.status));
-    datos = await r.json();
+    return await r.json();
   } catch {
     throw new ErrorGrowB('criterios_no_disponibles', 'No se pudieron cargar los criterios de evaluación. Recargá la página.');
   }
-  criterios = revisarCriterios(datos, MEDIBLES);
 }
+
+export async function cargarCriterios() {
+  if (criterios && criteriosBandeja) return;
+  const [tiro, bandeja] = await Promise.all([leerJson('criterios.json'), leerJson('bandeja.json')]);
+  criterios = revisarCriterios(tiro, MEDIBLES);
+  criteriosBandeja = revisarCriterios(bandeja, MEDIBLES_BANDEJA);
+}
+
+// Los ejercicios que el motor sabe evaluar, en el orden en que se ofrecen.
+export const EJERCICIOS = [{ id: 'tiro_libre', nombre: 'Tiro libre' }, { id: 'bandeja', nombre: 'Bandeja' }];
 
 function cargados() {
   if (!criterios) throw new ErrorGrowB('criterios_no_cargados', 'Todavía se están cargando los criterios de evaluación.');
@@ -43,8 +52,12 @@ function cargados() {
 }
 
 export const categorias = (anio = new Date().getFullYear()) => categoriasDe(cargados(), anio);
-export const describirCriterio = (criterioId, mano) => describir(cargados(), criterioId, mano);
-export const evaluar = (puntosVideo, opciones) => evaluarCon(cargados(), puntosVideo, opciones);
+const deBandeja = () => { cargados(); return criteriosBandeja; };
+const deEjercicio = (ejercicio) => (ejercicio === 'bandeja' ? deBandeja() : cargados());
+export const describirCriterio = (criterioId, mano, ejercicio = 'tiro_libre') => describir(deEjercicio(ejercicio), criterioId, mano);
+// opciones: {grupo_edad, ejercicio}. Sin ejercicio, tiro libre (los análisis guardados antes de la bandeja).
+export const evaluar = (puntosVideo, opciones = {}) => (opciones.ejercicio === 'bandeja' ? evaluarBandejaCon(deBandeja(), puntosVideo, opciones) : evaluarCon(cargados(), puntosVideo, opciones));
+export const fichaDe = (ejercicio) => deEjercicio(ejercicio);
 export const datosPorCuadro = (puntosVideo) => calcularDatos(puntosVideo);
 export function detectarLiberacion(puntosVideo) {
   revisarPuntos(puntosVideo);

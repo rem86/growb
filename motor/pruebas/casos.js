@@ -915,6 +915,16 @@ export function listarPruebas(criterios) {
     const e = eventosBandeja(prepararSeries(v));
     igual(typeof e.motivo === 'string' && e.motivo.includes('cámara lenta'), true);
   });
+  prueba('bandeja en cámara lenta: se calcula el freno, se mide y los tiempos son los del video', () => {
+    const v = crearBandeja();
+    v.cuadros = v.cuadros.map((c) => ({ ...c, segundo: c.segundo * 4 })); v.duracion *= 4;
+    const r = evaluarBandejaCon(fichaBandeja(), v, { grupo_edad: 'mini' });
+    igual(r.avisos.some((x) => x.codigo === 'camara_lenta'), true);
+    igual(r.avisos.some((x) => x.codigo === 'bandeja_no_ubicada'), false);
+    // El despegue real es a 1,5 s: en el video lento, a 6 s.
+    cerca(r.fases.find((f) => f.fase === 'despegue').fin, 6, 0.3, 'despegue en el tiempo del video');
+    igual(r.datos_sin_juicio.some((d) => /por segundo/.test(d.unidad ?? '')), false);
+  });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];
     igual(estadoDeFase(l, true, { tildeSinPrincipales: true }).estado, 'bien');

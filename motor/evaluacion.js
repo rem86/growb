@@ -208,12 +208,29 @@ function pisoEn(s, i) {
 }
 
 // Bandeja: mismos pasos con sus propios eventos, fases y mediciones (docs/ejercicios/bandeja.md).
+const FRENOS = [2, 3, 4, 5, 6, 8]; // veces más lento que se prueban [heurística]
+const SUBIDA_TIPICA = 0.4; // segundos del despegue a lo más alto en una bandeja real [heurística]
+
 export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) {
   const grupo = grupoDe(criterios, pedido);
   const { grupo_edad, nombre } = grupo;
   revisarPuntos(puntosVideo);
+  const original = puntosVideo;
   let s = prepararSeries(puntosVideo);
   let e = eventosBandeja(s);
+  // Cámara lenta: el salto mismo dice cuánto se frenó el video (una bandeja sube en unos 0,4 s).
+  // Se prueban frenos posibles y se queda el que deja un salto real; los tiempos que se informan son los del video.
+  let freno = 1;
+  if (e.lenta) {
+    let mejor = null;
+    for (const f of FRENOS) {
+      const v = { ...puntosVideo, cuadros: puntosVideo.cuadros.map((c) => ({ ...c, segundo: c.segundo / f })) };
+      const sv = prepararSeries(v);
+      const ev = eventosBandeja(sv);
+      if (!ev.motivo && (!mejor || Math.abs(ev.subida - SUBIDA_TIPICA) < Math.abs(mejor.e.subida - SUBIDA_TIPICA))) mejor = { f, v, s: sv, e: ev };
+    }
+    if (mejor) ({ f: freno, v: puntosVideo, s, e } = mejor);
+  }
   // Si la pelota va claramente en la otra mano durante el salto, se mide con esa.
   const otra = e.motivo ? null : manoDeLaBandeja(s, e.cumbre);
   if (otra && otra !== puntosVideo.mano) {
@@ -221,20 +238,21 @@ export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido }
     s = prepararSeries(puntosVideo);
     e = eventosBandeja(s);
   }
-  const instante = (i) => ({ segundo: s.t[i], cuadro: puntosVideo.cuadros[i].cuadro ?? i });
+  const instante = (i) => ({ segundo: original.cuadros[i].segundo, cuadro: puntosVideo.cuadros[i].cuadro ?? i });
   const tamano = { ancho: puntosVideo.ancho, alto: puntosVideo.alto };
   // Sin revisión de la cámara todavía: la confianza no se rebaja por eso, y la ficha lo deja a validar.
-  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto };
-  const ubicadas = e.motivo ? [] : fasesBandeja(s, e);
+  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: freno > 1 ? 0.6 : 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto };
+  const ubicadas = e.motivo ? [] : fasesBandeja(s, e).map((f) => ({ ...f, inicio: original.cuadros[f.inicio_cuadro].segundo, fin: original.cuadros[f.fin_cuadro].segundo }));
   const suelta = e.motivo || !e.suelta ? null : { cuadro: e.suelta.cuadro, metodo: e.suelta.metodo, ...instante(e.suelta.cuadro), estimado: e.suelta.metodo === 'brazo' };
   const salida = {
     ejercicio: 'bandeja', grupo_edad, liberacion: suelta, fases: ubicadas,
-    analisis_fases: [], a_corregir: [], datos_sin_juicio: datosBandeja(criterios, contexto, instante), aro: puntosVideo.aro ?? null,
+    analisis_fases: [], a_corregir: [], datos_sin_juicio: datosBandeja(criterios, contexto, instante).filter((d) => freno === 1 || !/por segundo/.test(d.unidad ?? '')), aro: puntosVideo.aro ?? null,
     correcciones: [], mediciones_a_validar: [], geometrias: [], no_medidos: [], avisos: [...(puntosVideo.avisos ?? [])],
   };
   const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante, medirBandeja)]));
   completarSalida(criterios, grupo, evaluados, ubicadas, salida, suelta?.metodo ?? null);
   if (e.motivo) salida.avisos.push({ codigo: 'bandeja_no_ubicada', mensaje: e.motivo });
+  if (freno > 1) salida.avisos.push({ codigo: 'camara_lenta', mensaje: `El video está en cámara lenta, unas ${freno} veces más lento. Los momentos se ubicaron teniendo eso en cuenta y las velocidades no se muestran. Con el video a velocidad normal la medición es más segura.` });
   if (suelta?.estimado) salida.avisos.push({ codigo: 'salida_estimada', mensaje: 'No se vio bien la pelota al salir de la mano. El momento de la suelta se calculó con el movimiento del brazo y es menos seguro.' });
   if (!e.motivo && !e.recogidaVista) salida.avisos.push({ codigo: 'recogida_estimada', mensaje: 'No se vio la pelota llegar a las manos: el comienzo de los pasos está calculado.' });
   if (!salida.aro) salida.avisos.push({ codigo: 'aro_no_ubicado', mensaje: 'El aro no se ve en el video.' });

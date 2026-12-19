@@ -11,6 +11,8 @@ const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [h
 const CAMBIO_TRONCO = 0.35; // diferencia de largo del tronco que todavía se considera el mismo cuerpo [heurística]
 const MANO_CLARA = 0.6; // una muñeca tiene que estar bastante más cerca de la pelota que la otra [heurística]
 const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
+const SUELTA_CERCA = 0.3; // segundos: en la bandeja la pelota sale cerca de lo más alto del salto [heurística]
+const EN_EL_PISO = 0.2; // largos de tronco sobre el piso que todavía cuentan como apoyado [heurística]
 const SUBIDA_MAXIMA = 0.9; // segundos del despegue a lo más alto: un salto real sube en unos 0,3 a 0,5 s; deja margen para una cámara que acompaña [heurística]
 const VUELO_MAXIMO = 1.0; // segundos: una bandeja no vuela más que eso [heurística]
 const QUIETO = 2.5; // largos de tronco por segundo: más lento que eso, el pie está apoyado; tolera el temblor del modelo [heurística]
@@ -85,6 +87,17 @@ function buscarApoyos(s, a, cumbre) {
     if (y === null || despues === null) continue;
     if (y - arriba >= 0.3 * tr && despues - y <= QUIETO * tr * (s.t[j + 1] - s.t[j])) { caida = j; break; }
   }
+  // Si el pie ya venía subiendo, el despegue fue antes: el último cuadro con el pie a la altura del piso
+  // (el punto más bajo del medio segundo previo). Pasa sobre todo en cámara lenta, donde el pie sube de a poco.
+  if (despegue !== null) {
+    let piso = null;
+    for (let i = despegue; i >= 0 && s.t[despegue] - s.t[i] <= 0.5; i -= 1) { const y = a.bajo(i); if (y !== null && (piso === null || y > piso)) piso = y; }
+    while (despegue > 0 && s.t[cumbre] - s.t[despegue] <= 1.0) {
+      const y = a.bajo(despegue);
+      if (y === null || y >= piso - EN_EL_PISO * tr) break;
+      despegue -= 1;
+    }
+  }
   return { despegue, caida, tr };
 }
 
@@ -130,7 +143,7 @@ export function eventosBandeja(s) {
     if (c.y < yTope) { tope = i; yTope = c.y; } else if (c.y > yTope + 0.15 * tr) break;
   }
   if (s.t[tope] - s.t[despegue] > SUBIDA_MAXIMA || (caida !== null && s.t[caida] - s.t[despegue] > VUELO_MAXIMO)) {
-    return { motivo: `El salto dura más de lo posible. Si el video está en cámara lenta, usá el original a velocidad normal. Si no, puede que la cámara se haya movido o que el jugador se vea muy chico. ${COMO_FILMAR}` };
+    return { lenta: true, motivo: `El salto dura más de lo posible. Si el video está en cámara lenta, usá el original a velocidad normal. Si no, puede que la cámara se haya movido o que el jugador se vea muy chico. ${COMO_FILMAR}` };
   }
 
   // Pie de despegue: el más bajo en el último cuadro de apoyo. Control: la otra rodilla es la que sube.
@@ -148,7 +161,7 @@ export function eventosBandeja(s) {
 
   // Suelta: la de la pelota si cae en el vuelo; si no, la muñeca más alta (estimada).
   const fin = caida ?? Math.min(s.t.length - 1, cumbre.indice + Math.round(0.5 / s.intervalo));
-  let suelta = lib && lib.cuadro >= despegue && lib.cuadro <= fin + 2 ? { cuadro: lib.cuadro, metodo: lib.metodo } : null;
+  let suelta = lib && lib.cuadro >= despegue && lib.cuadro <= fin + 2 && Math.abs(s.t[lib.cuadro] - s.t[cumbre.indice]) <= SUELTA_CERCA ? { cuadro: lib.cuadro, metodo: lib.metodo } : null;
   if (!suelta) {
     let k = null;
     for (let i = despegue; i <= fin; i += 1) { const m = a.p(s.lado.muneca, i); if (m && (k === null || m.y < a.p(s.lado.muneca, k).y)) k = i; }
@@ -179,7 +192,7 @@ export function eventosBandeja(s) {
   const signo = c0 && c1 && Math.abs(c1.x - c0.x) > 0.2 * tr ? Math.sign(c1.x - c0.x) : 0;
 
   return {
-    cumbre: cumbre.indice, despegue, caida, apoyo, recogida, recogidaVista, suelta, dosPies, pieDespegue, pieDudoso, signo, tronco: tr,
+    cumbre: cumbre.indice, subida: s.t[tope] - s.t[despegue], despegue, caida, apoyo, recogida, recogidaVista, suelta, dosPies, pieDespegue, pieDudoso, signo, tronco: tr,
     mano: s.mano, manoEstimada: suelta?.metodo === 'brazo',
   };
 }

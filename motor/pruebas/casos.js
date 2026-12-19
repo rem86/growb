@@ -897,6 +897,15 @@ export function listarPruebas(criterios) {
     igual(c.get('pie_despegue').estado, 'sin_dato'); igual(c.get('rodilla_libre').estado, 'sin_dato');
     igual(r.no_medidos.find((n) => n.criterio_id === 'pie_despegue').codigo, 'sin_criterio');
   });
+  prueba('bandeja: sin los pies a la vista al despegar, se pide otro video y no se evalúa', () => {
+    const v = crearBandeja();
+    // Pies fuera del cuadro (piernas cortadas, como filmar desde abajo del aro).
+    for (const c of v.cuadros) for (const n of [27, 28, 29, 30, 31, 32]) if (c.puntos) c.puntos[n] = { ...c.puntos[n], visibilidad: 0 };
+    const r = evaluarBandejaCon(fichaBandeja(), v, { grupo_edad: 'mini' });
+    igual(r.avisos.some((x) => x.codigo === 'bandeja_no_ubicada'), true);
+    igual(r.a_corregir.length, 0);
+    igual(r.analisis_fases.every((f) => ['sin_dato', 'no_aplica'].includes(f.estado)), true);
+  });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];
     igual(estadoDeFase(l, true, { tildeSinPrincipales: true }).estado, 'bien');

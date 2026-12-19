@@ -8,6 +8,8 @@ import { calcularConfianza } from './metricas.js';
 
 const COMO_FILMAR = 'Filmá de costado, del lado de la mano que lanza, con el celular fijo a unos 6 m: que entren el aro, los dos pasos y la caída.';
 const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [heurística]
+const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
+const VUELO_MAXIMO = 1.0; // segundos: una bandeja no vuela más que eso [heurística]
 const QUIETO = 2.5; // largos de tronco por segundo: más lento que eso, el pie está apoyado; tolera el temblor del modelo [heurística]
 const DOS_PIES = 0.06; // largos de tronco entre los pies para despegar con los dos [heurística]
 const CAIDA = 0.5; // s después del primer apoyo (ficha, equilibrio_caida)
@@ -85,6 +87,14 @@ export function eventosBandeja(s) {
   if (!apoyos?.despegue) return { motivo: `No se distingue el despegue: los pies no se ven bien antes del salto. ${COMO_FILMAR}` };
   const { despegue, tr } = apoyos;
   const caida = apoyos.caida;
+
+  // Controles del video: sin pies vistos al despegar, o con un vuelo imposible, lo medido no tiene base.
+  let vistos = 0, total = 0;
+  for (let i = Math.max(0, despegue - 5); i <= Math.min(s.t.length - 1, despegue + 5); i += 1) {
+    for (const l of LADOS) for (const n of ['talon', 'punta', 'tobillo']) { total += 1; if (!s.estimado(PUNTOS[l][n], i)) vistos += 1; }
+  }
+  if (vistos < PIES_VISTOS * total) return { motivo: `No se ven bien los pies al despegar: puede que estén fuera del cuadro o que el jugador se vea muy chico. ${COMO_FILMAR}` };
+  if (caida !== null && s.t[caida] - s.t[despegue] > VUELO_MAXIMO) return { motivo: `El salto no se distingue bien: puede que la cámara se haya movido o que el jugador se vea muy chico. ${COMO_FILMAR}` };
 
   // Pie de despegue: el más bajo en el último cuadro de apoyo. Control: la otra rodilla es la que sube.
   const [yi, yd] = [a.pie('izquierda', despegue), a.pie('derecha', despegue)];

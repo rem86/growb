@@ -908,6 +908,13 @@ export function listarPruebas(criterios) {
     igual(r.a_corregir.length, 0);
     igual(r.analisis_fases.every((f) => ['sin_dato', 'no_aplica'].includes(f.estado)), true);
   });
+  prueba('bandeja en cámara lenta: el salto dura de más y se pide el original', () => {
+    const v = crearBandeja();
+    // Cuatro veces más lento: mismos cuadros, tiempos estirados.
+    v.cuadros = v.cuadros.map((c) => ({ ...c, segundo: c.segundo * 4 })); v.duracion *= 4;
+    const e = eventosBandeja(prepararSeries(v));
+    igual(typeof e.motivo === 'string' && e.motivo.includes('cámara lenta'), true);
+  });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];
     igual(estadoDeFase(l, true, { tildeSinPrincipales: true }).estado, 'bien');

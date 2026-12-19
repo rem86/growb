@@ -11,6 +11,7 @@ const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [h
 const CAMBIO_TRONCO = 0.35; // diferencia de largo del tronco que todavía se considera el mismo cuerpo [heurística]
 const MANO_CLARA = 0.6; // una muñeca tiene que estar bastante más cerca de la pelota que la otra [heurística]
 const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
+const SUBIDA_MAXIMA = 0.9; // segundos del despegue a lo más alto: un salto real sube en unos 0,3 a 0,5 s; deja margen para una cámara que acompaña [heurística]
 const VUELO_MAXIMO = 1.0; // segundos: una bandeja no vuela más que eso [heurística]
 const QUIETO = 2.5; // largos de tronco por segundo: más lento que eso, el pie está apoyado; tolera el temblor del modelo [heurística]
 const DOS_PIES_VENTANA = 0.1; // mediana de la diferencia entre pies y entre rodillas (largos de tronco) para despegar con los dos [heurística]
@@ -78,7 +79,8 @@ function buscarApoyos(s, a, cumbre) {
     if (y - arriba >= 0.3 * tr && Math.abs(y - antes) <= QUIETO * tr * (s.t[i] - s.t[i - 1])) { despegue = i; break; }
   }
   let caida = null;
-  for (let j = cumbre + 1; j < s.t.length - 1 && s.t[j] - s.t[cumbre] <= 1.0; j += 1) {
+  // Hasta 3 s: si la caída llega más tarde, el control del vuelo avisa (cámara lenta o salto mal ubicado).
+  for (let j = cumbre + 1; j < s.t.length - 1 && s.t[j] - s.t[cumbre] <= 3.0; j += 1) {
     const [y, despues] = [a.bajo(j), a.bajo(j + 1)];
     if (y === null || despues === null) continue;
     if (y - arriba >= 0.3 * tr && despues - y <= QUIETO * tr * (s.t[j + 1] - s.t[j])) { caida = j; break; }
@@ -119,7 +121,17 @@ export function eventosBandeja(s) {
     for (const l of LADOS) for (const n of ['talon', 'punta', 'tobillo']) { total += 1; if (!s.estimado(PUNTOS[l][n], i)) vistos += 1; }
   }
   if (vistos < PIES_VISTOS * total) return { motivo: `No se ven bien los pies al despegar: puede que estén fuera del cuadro o que el jugador se vea muy chico. ${COMO_FILMAR}` };
-  if (caida !== null && s.t[caida] - s.t[despegue] > VUELO_MAXIMO) return { motivo: `El salto no se distingue bien: puede que la cámara se haya movido o que el jugador se vea muy chico. ${COMO_FILMAR}` };
+  // Un salto sube en menos de un segundo y vuela menos de uno: más que eso es cámara lenta, o un salto mal ubicado.
+  // Lo más alto de verdad: la cadera puede seguir subiendo después de la cumbre (en cámara lenta, durante segundos).
+  let tope = cumbre.indice, yTope = a.caderaVista(tope)?.y ?? Infinity;
+  for (let i = cumbre.indice + 1; i < s.t.length && s.t[i] - s.t[cumbre.indice] <= 3; i += 1) {
+    const c = a.caderaVista(i);
+    if (!c) continue;
+    if (c.y < yTope) { tope = i; yTope = c.y; } else if (c.y > yTope + 0.15 * tr) break;
+  }
+  if (s.t[tope] - s.t[despegue] > SUBIDA_MAXIMA || (caida !== null && s.t[caida] - s.t[despegue] > VUELO_MAXIMO)) {
+    return { motivo: `El salto dura más de lo posible. Si el video está en cámara lenta, usá el original a velocidad normal. Si no, puede que la cámara se haya movido o que el jugador se vea muy chico. ${COMO_FILMAR}` };
+  }
 
   // Pie de despegue: el más bajo en el último cuadro de apoyo. Control: la otra rodilla es la que sube.
   const [yi, yd] = [a.pie('izquierda', despegue), a.pie('derecha', despegue)];

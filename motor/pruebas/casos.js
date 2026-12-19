@@ -899,14 +899,17 @@ export function listarPruebas(criterios) {
     // Lo que no se juzga por el despegue de dos pies no deja la fase sin dato.
     igual(r.analisis_fases.find((f) => f.fase === 'despegue').estado === 'sin_dato', false);
   });
-  prueba('bandeja: sin los pies a la vista al despegar, se pide otro video y no se evalúa', () => {
+  prueba('bandeja: sin los pies a la vista se ubica el salto por la cadera, se mide lo que se ve y se avisa', () => {
     const v = crearBandeja();
     // Pies fuera del cuadro (piernas cortadas, como filmar desde abajo del aro).
     for (const c of v.cuadros) for (const n of [27, 28, 29, 30, 31, 32]) if (c.puntos) c.puntos[n] = { ...c.puntos[n], visibilidad: 0 };
     const r = evaluarBandejaCon(fichaBandeja(), v, { grupo_edad: 'mini' });
-    igual(r.avisos.some((x) => x.codigo === 'bandeja_no_ubicada'), true);
-    igual(r.a_corregir.length, 0);
-    igual(r.analisis_fases.every((f) => ['sin_dato', 'no_aplica'].includes(f.estado)), true);
+    igual(r.avisos.some((x) => x.codigo === 'pies_no_visibles'), true);
+    igual(r.avisos.some((x) => x.codigo === 'bandeja_no_ubicada'), false);
+    const c = new Map(r.analisis_fases.flatMap((f) => f.dimensiones.flatMap((d) => d.criterios)).map((x) => [x.criterio_id, x]));
+    // Lo de arriba del cuerpo se mide; el despegue, cerca de 1,5 s.
+    igual(typeof c.get('extension_brazo').valor, 'number');
+    cerca(r.fases.find((f) => f.fase === 'despegue').fin, 1.5, 0.2, 'despegue por la cadera');
   });
   prueba('bandeja en cámara lenta: el salto dura de más y se pide el original', () => {
     const v = crearBandeja();

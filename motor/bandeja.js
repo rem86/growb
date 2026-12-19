@@ -11,6 +11,7 @@ const SALTO_MINIMO = 0.35; // largos de tronco que sube la cadera en el salto [h
 const CAMBIO_TRONCO = 0.35; // diferencia de largo del tronco que todavía se considera el mismo cuerpo [heurística]
 const MANO_CLARA = 0.6; // una muñeca tiene que estar bastante más cerca de la pelota que la otra [heurística]
 const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
+const ARO_CERCA = 2; // largos de tronco entre la mano que suelta y el aro: en la bandeja suelta casi en el aro [heurística]
 const SUELTA_CERCA = 0.3; // segundos: en la bandeja la pelota sale cerca de lo más alto del salto [heurística]
 const EN_EL_PISO = 0.2; // largos de tronco sobre el piso que todavía cuentan como apoyado [heurística]
 const SUBIDA_MAXIMA = 0.9; // segundos del despegue a lo más alto: un salto real sube en unos 0,3 a 0,5 s; deja margen para una cámara que acompaña [heurística]
@@ -116,6 +117,29 @@ export function manoDeLaBandeja(s, cumbre) {
   return mi < MANO_CLARA * md ? 'izquierda' : md < MANO_CLARA * mi ? 'derecha' : null;
 }
 
+// Sin pies a la vista: despegue = la cadera más baja del medio segundo antes de la cumbre (el último impulso);
+// caída = la cadera vuelve cerca de esa altura después de lo más alto. Es una estimación.
+function apoyosPorCadera(s, a, cumbre) {
+  const tr = troncoCerca(a, s, cumbre);
+  if (!tr) return null;
+  let despegue = null;
+  for (let i = cumbre - 1; i >= 0 && s.t[cumbre] - s.t[i] <= 0.6; i -= 1) {
+    const c = a.caderaVista(i);
+    if (c && (despegue === null || c.y > a.caderaVista(despegue).y)) despegue = i;
+  }
+  if (despegue === null) return null;
+  const base = a.caderaVista(despegue).y;
+  let alto = cumbre;
+  let caida = null;
+  for (let j = cumbre + 1; j < s.t.length && s.t[j] - s.t[cumbre] <= 3; j += 1) {
+    const c = a.caderaVista(j);
+    if (!c) continue;
+    if (c.y < a.caderaVista(alto)?.y) alto = j;
+    else if (c.y >= base - 0.25 * tr) { caida = j; break; }
+  }
+  return { despegue, caida, tr };
+}
+
 // → eventos de la bandeja, o {motivo}
 export function eventosBandeja(s) {
   if (!s.tronco || s.t.length < 10) return { motivo: `No se ve bien al jugador. ${COMO_FILMAR}` };
@@ -123,17 +147,21 @@ export function eventosBandeja(s) {
   const lib = liberacionDe(s);
   const cumbre = buscarCumbre(s, a, lib?.cuadro ?? null);
   if (!cumbre) return { motivo: `No se distingue el salto de la bandeja. ${COMO_FILMAR}` };
-  const apoyos = buscarApoyos(s, a, cumbre.indice);
-  if (!apoyos?.despegue) return { motivo: `No se distingue el despegue: los pies no se ven bien antes del salto. ${COMO_FILMAR}` };
+  // Con los pies a la vista, el despegue y la caída salen de los pies. Si no se ven (fuera del cuadro, tapados,
+  // jugador lejos), salen de la cadera: se mide igual lo que se ve y se avisa que lo demás se estimó.
+  let apoyos = buscarApoyos(s, a, cumbre.indice);
+  const piesVistos = (d) => {
+    let vistos = 0, total = 0;
+    for (let i = Math.max(0, d - 5); i <= Math.min(s.t.length - 1, d + 5); i += 1) {
+      for (const l of LADOS) for (const n of ['talon', 'punta', 'tobillo']) { total += 1; if (!s.estimado(PUNTOS[l][n], i)) vistos += 1; }
+    }
+    return vistos >= PIES_VISTOS * total;
+  };
+  const sinPies = !apoyos?.despegue || !piesVistos(apoyos.despegue);
+  if (sinPies) apoyos = apoyosPorCadera(s, a, cumbre.indice);
+  if (!apoyos?.despegue) return { motivo: `No se distingue el salto: no se ven los pies y la cadera no alcanza para ubicarlo. ${COMO_FILMAR}` };
   const { despegue, tr } = apoyos;
   const caida = apoyos.caida;
-
-  // Controles del video: sin pies vistos al despegar, o con un vuelo imposible, lo medido no tiene base.
-  let vistos = 0, total = 0;
-  for (let i = Math.max(0, despegue - 5); i <= Math.min(s.t.length - 1, despegue + 5); i += 1) {
-    for (const l of LADOS) for (const n of ['talon', 'punta', 'tobillo']) { total += 1; if (!s.estimado(PUNTOS[l][n], i)) vistos += 1; }
-  }
-  if (vistos < PIES_VISTOS * total) return { motivo: `No se ven bien los pies al despegar: puede que estén fuera del cuadro o que el jugador se vea muy chico. ${COMO_FILMAR}` };
   // Un salto sube en menos de un segundo y vuela menos de uno: más que eso es cámara lenta, o un salto mal ubicado.
   // Lo más alto de verdad: la cadera puede seguir subiendo después de la cumbre (en cámara lenta, durante segundos).
   let tope = cumbre.indice, yTope = a.caderaVista(tope)?.y ?? Infinity;
@@ -152,12 +180,15 @@ export function eventosBandeja(s) {
   const juntos = (f) => { const v = []; for (let i = Math.max(0, despegue - Math.round(0.15 / s.intervalo)); i <= Math.min(s.t.length - 1, despegue + Math.round(0.25 / s.intervalo)); i += 1) { const d = f(i); if (d !== null) v.push(Math.abs(d)); } return v.length >= 3 ? mediana(v) : null; };
   const difPies = juntos((i) => { const [x, y] = [a.pie('izquierda', i), a.pie('derecha', i)]; return x !== null && y !== null ? (x - y) / tr : null; });
   const difRodillas = juntos((i) => { const [x, y] = LADOS.map((l) => a.p(PUNTOS[l].rodilla, i)?.y ?? null); return x !== null && y !== null ? (x - y) / tr : null; });
-  const dosPies = difPies !== null && difRodillas !== null ? difPies <= DOS_PIES_VENTANA && difRodillas <= DOS_PIES_VENTANA
-    : yi !== null && yd !== null && Math.abs(yi - yd) <= DOS_PIES * tr;
-  const pieDespegue = yi === null ? 'derecha' : yd === null ? 'izquierda' : (yd > yi ? 'derecha' : 'izquierda');
+  const dosPies = sinPies ? (difRodillas !== null && difRodillas <= DOS_PIES_VENTANA)
+    : difPies !== null && difRodillas !== null ? difPies <= DOS_PIES_VENTANA && difRodillas <= DOS_PIES_VENTANA
+      : yi !== null && yd !== null && Math.abs(yi - yd) <= DOS_PIES * tr;
   const rodillas = LADOS.map((l) => a.p(PUNTOS[l].rodilla, cumbre.indice)?.y ?? null);
   const subeLibre = rodillas.every((y) => y !== null) ? (rodillas[0] < rodillas[1] ? 'izquierda' : 'derecha') : null;
-  const pieDudoso = yi === null || yd === null || subeLibre === null || subeLibre === pieDespegue;
+  // Sin pies, el pie de despegue se deduce de la rodilla que sube: es el otro.
+  const pieDespegue = sinPies ? (subeLibre ? otraMano(subeLibre) : null)
+    : yi === null ? 'derecha' : yd === null ? 'izquierda' : (yd > yi ? 'derecha' : 'izquierda');
+  const pieDudoso = sinPies || yi === null || yd === null || subeLibre === null || subeLibre === pieDespegue;
 
   // Suelta: la de la pelota si cae en el vuelo; si no, la muñeca más alta (estimada).
   const fin = caida ?? Math.min(s.t.length - 1, cumbre.indice + Math.round(0.5 / s.intervalo));
@@ -171,7 +202,7 @@ export function eventosBandeja(s) {
   // Apoyo del pie de despegue: hacia atrás mientras ese pie siga abajo.
   let apoyo = despegue;
   // Se corta cuando ese pie se mueve de verdad (también si baja: el jugador puede acercarse a la cámara).
-  for (let i = despegue - 1; i >= 0 && s.t[despegue] - s.t[i] <= 0.5; i -= 1) { const y = a.pie(pieDespegue, i); if (y === null || Math.abs(y - a.pie(pieDespegue, despegue)) > 0.12 * tr) break; apoyo = i; }
+  for (let i = despegue - 1; i >= 0 && s.t[despegue] - s.t[i] <= 0.5 && pieDespegue; i -= 1) { const y = a.pie(pieDespegue, i); if (y === null || Math.abs(y - a.pie(pieDespegue, despegue)) > 0.12 * tr) break; apoyo = i; }
 
   // Recogida: la pelota llega a las manos y no se separa hasta la suelta. Sin pelota, se estima.
   let recogida = null;
@@ -193,7 +224,7 @@ export function eventosBandeja(s) {
 
   return {
     cumbre: cumbre.indice, subida: s.t[tope] - s.t[despegue], despegue, caida, apoyo, recogida, recogidaVista, suelta, dosPies, pieDespegue, pieDudoso, signo, tronco: tr,
-    mano: s.mano, manoEstimada: suelta?.metodo === 'brazo',
+    mano: s.mano, manoEstimada: suelta?.metodo === 'brazo', sinPies,
   };
 }
 
@@ -238,6 +269,7 @@ const MEDIDORES = {
 
   pie_despegue({ e, s }) {
     if (e.dosPies) return { motivo: 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá. No es un error del video.', noVideo: true };
+    if (!e.pieDespegue) return { motivo: `No se ven los pies ni se distingue qué rodilla sube, así que no se sabe con qué pie despegó. ${COMO_FILMAR}` };
     const valor = e.pieDespegue !== e.mano ? 1 : 0;
     const p = PUNTOS[e.pieDespegue];
     return { valor, indice: e.despegue, desde: e.despegue, hasta: e.despegue, indices: [p.tobillo, p.rodilla, s.lado.muneca], estimado: e.pieDudoso || e.manoEstimada, geometria: null };
@@ -270,6 +302,7 @@ const MEDIDORES = {
   rodilla_libre({ e, a, s, tamano }) {
     if (e.dosPies) return { motivo: 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá. No es un error del video.', noVideo: true };
     if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    if (!e.pieDespegue) return { motivo: `No se distingue qué rodilla sube. ${COMO_FILMAR}` };
     const libre = otraMano(e.pieDespegue);
     const [hombro, cadera, rodilla] = [PUNTOS[libre].hombro, PUNTOS[libre].cadera, PUNTOS[libre].rodilla];
     const hasta = s.t[e.suelta.cuadro] + 0.1;
@@ -308,6 +341,10 @@ const MEDIDORES = {
     const aro = puntosVideo.aro;
     if (!aro || aro.estimado) return { motivo: `No se ve el aro, y sin él no se puede saber si la cara apunta al tablero. ${COMO_FILMAR}` };
     if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    // En la bandeja la mano suelta cerca del aro. Si el aro ubicado queda lejos, la cámara se movió o es otro aro.
+    const mano = s.punto(s.lado.muneca, e.suelta.cuadro) ?? s.amplia.punto(s.lado.muneca, e.suelta.cuadro);
+    const centro = { x: aro.x * puntosVideo.ancho, y: aro.y * puntosVideo.alto };
+    if (!mano || distancia(mano, centro) > ARO_CERCA * e.tronco) return { motivo: `El aro no queda cerca de la mano al soltar: puede que la cámara se haya movido. ${COMO_FILMAR}` };
     const t0 = s.t[e.suelta.cuadro];
     const valores = [];
     let k = null;

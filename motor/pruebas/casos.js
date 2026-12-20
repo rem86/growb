@@ -23,7 +23,7 @@ import { crearBandeja } from './sintetico_bandeja.js';
 import { crearDefensa } from './sintetico_defensa.js';
 import { crearPartido, crearJuego } from './sintetico_partido.js';
 import { analizarJuego } from '../juego.js';
-import { buscarJugadas } from '../partido.js';
+import { buscarJugadas, vuelosDePelota } from '../partido.js';
 import { eventosDefensa, MEDIBLES_DEFENSA } from '../defensa.js';
 import { eventosBandeja, MEDIBLES_BANDEJA, reconocerVolcada } from '../bandeja.js';
 import { evaluarBandejaCon, evaluarDefensaCon } from '../evaluacion.js';
@@ -1043,6 +1043,31 @@ export function listarPruebas(criterios) {
     const r = buscarJugadas(crearPartido(), { grupo_edad: 'mini' });
     const d = r.jugadas.find((j) => j.tipo === 'defensa_balon');
     igual(d.seccion, 'defensa'); igual(d.equipo.nombre, 'camiseta naranja'); igual(d.equipo_rival.nombre, 'camiseta azul');
+  });
+  // Pasada densa de la pelota por movimiento (15 cuadros por segundo): vuelos y tiros por vuelo.
+  const cuadrosMinimos = (n) => Array.from({ length: n }, (_, i) => ({ t: i / 15, personas: [{ tronco: 0.1 }] }));
+  prueba('partido: una pelota que cruza el aire en un recorrido parejo es un vuelo', () => {
+    const mov = Array.from({ length: 12 }, (_, i) => ({ segundo: i / 15, camara: { dx: 0, dy: 0 }, manchas: [{ x: 0.3 + 0.03 * i, y: 0.4 - 0.08 * i + 0.006 * i * i, radio: 0.01, confianza: 0.3 }] }));
+    const v = vuelosDePelota(mov, cuadrosMinimos(12), 16 / 9);
+    igual(v.length, 1); igual(v[0].puntos.length, 12);
+  });
+  prueba('partido: una luz que titila en el mismo lugar no es un vuelo', () => {
+    const mov = Array.from({ length: 12 }, (_, i) => ({ segundo: i / 15, camara: { dx: 0, dy: 0 }, manchas: i % 2 ? [] : [{ x: 0.6 + 0.001 * (i % 3), y: 0.1, radio: 0.01, confianza: 0.3 }] }));
+    igual(vuelosDePelota(mov, cuadrosMinimos(12), 16 / 9).length, 0);
+  });
+  prueba('partido: un vuelo que llega al aro es un tiro, aunque la pelota no se vea en la mano al soltarla', () => {
+    const l = crearPartido({ pase: true });
+    const aro = { x: 0.75, y: 0.15, ancho: 0.03, alto: 0.01, confianza: 0.8 };
+    l.cuadros.forEach((c) => { c.aros = [aro]; if (c.segundo >= 2) c.pelotas = []; });
+    const fin = { x: aro.x + aro.ancho / 2, y: aro.y + aro.alto / 2 };
+    l.movimiento = Array.from({ length: Math.round(l.duracion * 15) }, (_, i) => {
+      const t = i / 15, u = (t - 2) / 0.8;
+      const manchas = u >= 0 && u <= 1 ? [{ x: 0.52 + (fin.x - 0.52) * u, y: 0.45 + (fin.y - 0.45) * u - 0.15 * u * (1 - u), radio: 0.008, confianza: 0.3 }] : [];
+      return { segundo: t, camara: { dx: 0, dy: 0 }, manchas };
+    });
+    const tiros = buscarJugadas(l, { grupo_edad: 'mini' }).jugadas.filter((j) => j.tipo === 'tiro');
+    igual(tiros.length, 1); igual(tiros[0].senales[0].senal, 'pelota_al_aro');
+    cerca(tiros[0].momento_clave_s, 2, 0.35, 'suelta');
   });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];

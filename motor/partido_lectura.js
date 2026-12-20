@@ -1,9 +1,10 @@
 // Modo partido (docs/ejercicios/partido.md): lectura del video en el navegador.
 // Por cuadro: personas (caja, 33 puntos en su recorte, color del torso), pelotas, aro y movimiento de la cámara.
 // No guarda recortes ni caras: solo números. Lo que decide qué es cada jugada está en partido.js (funciones puras).
-import { buscarAro } from './aro.js';
+import { buscarAros } from './aro.js';
+import { MOVIMIENTO, aGris, movimientoDeCuadro } from './movimiento.js';
 import { ErrorGrowB } from './errores.js';
-import { ventanasDeSuelta } from './partido.js';
+import { ventanasDeSuelta, sentadoPorPose } from './partido.js';
 
 const url = (n) => new URL(`../vendor/mediapipe/${n}`, import.meta.url).href;
 const lienzo = (ancho, alto) => Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
@@ -20,17 +21,19 @@ function recortar(pincel, origen, sx, sy, s, D) {
 export const LECTURA = {
   cuadros_por_segundo: 8, // la ficha sugiere unos 10; 8 por costo en el celular [heurística]
   ancho_maximo: 1280,
-  persona_minima: 0.08, // del alto del cuadro, para leer su color (ficha, equipos)
-  pose_minima: 0.12, // del alto del cuadro, para leer su pose (ficha, tamano_personas)
+  persona_minima: 0.08, // del lado corto del cuadro (sirve para video horizontal y vertical), para leer su color (ficha, equipos)
+  pose_minima: 0.12, // del lado corto del cuadro, para leer su pose (ficha, tamano_personas)
   puntaje_persona: 0.3,
   puntaje_pelota: 0.05, // bajo a propósito, como en el tiro libre (PELOTA.puntaje): la elección se hace después con el recorrido
   lado_pose: 256,
-  aro_cada: 0, // cuadros; 0 = no se busca: la búsqueda del tiro libre no sirve en un partido y tarda medio segundo
+  aro_cada: 4, // cuadros de la pasada rápida (medio segundo a 8 por segundo); 0 = no se busca. Tarda cerca de 1 s por búsqueda
+  aro_minimo: 0.35, aro_holgura: 2, cuadros_movimiento: 15, // puntaje de un candidato a aro; el partido exige después que se repita en el mismo lugar [heurística]
   miniatura: [96, 54],
   corrimiento_maximo: 10, // píxeles de la miniatura
   lado_pelota: 3, // largos de tronco del recorte alrededor de las manos
   lado_pelota_min: 64, // píxeles
   cuadros_densos: 12, // por segundo, en la pasada detallada [heurística]
+  cuadro_paso: 0.7, // separación máxima entre cuadrados de búsqueda, en lados del cuadrado [heurística]
   duracion_maxima: 30, // segundos por video (decisión del usuario)
 };
 
@@ -93,7 +96,7 @@ export function corrimiento(a, b, ancho, alto, maximo) {
   return mejor;
 }
 
-// → {ancho, alto, duracion, cuadros: [{segundo, personas, pelotas, aro, camara}]}
+// → {ancho, alto, duracion, cuadros: [{segundo, personas, pelotas, aros, camara}]}
 export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {}) {
   let vision, files, pose, objetos;
   try {
@@ -111,20 +114,32 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
   try {
     video.src = direccion;
     await new Promise((ok, mal) => { video.onloadeddata = ok; video.onerror = () => mal(new ErrorGrowB('video_ilegible', 'No se pudo abrir el video. Probá con otro archivo.')); });
-    // Hasta 30 s por video (decisión del usuario, D-27): un partido se analiza de a partes.
-    if (Number.isFinite(video.duration) && video.duration > LECTURA.duracion_maxima + 0.5) throw new ErrorGrowB('video_largo', `El video dura ${Math.round(video.duration)} s y el máximo es ${LECTURA.duracion_maxima} s. Recortalo en partes de hasta ${LECTURA.duracion_maxima} segundos y analizá cada una.`);
+    // Hasta 30 s por video (D-28). Si es más largo, se analizan los primeros 30 s y se avisa: la app tiene que aceptar
+    // cualquier video (pedido del usuario).
+    const duracion = Number.isFinite(video.duration) ? Math.min(video.duration, LECTURA.duracion_maxima) : video.duration;
+    const recortado = Number.isFinite(video.duration) && video.duration > LECTURA.duracion_maxima + 0.5;
     const escala = Math.min(1, LECTURA.ancho_maximo / video.videoWidth);
     const [ancho, alto] = [Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala)];
     const completo = lienzo(ancho, alto), pincel = completo.getContext('2d', { willReadFrequently: true });
     const recorte = lienzo(LECTURA.lado_pose, LECTURA.lado_pose), pincelRecorte = recorte.getContext('2d');
-    const mitad = lienzo(alto, alto), pincelMitad = mitad.getContext('2d');
+    // Cuadrados donde se buscan también los objetos, para ver mejor lo chico: del lado corto del cuadro, repartidos a lo
+    // largo del lado largo y superpuestos (horizontal: izquierda y derecha; vertical, celular parado: arriba, medio y abajo).
+    const ladoCuadro = Math.min(ancho, alto), largo = Math.max(ancho, alto);
+    const nCuadros = Math.max(1, Math.ceil((largo - ladoCuadro) / (LECTURA.cuadro_paso * ladoCuadro)) + 1);
+    const cuadrados = Array.from({ length: nCuadros }, (_, k) => {
+      const o = nCuadros === 1 ? 0 : Math.round(k * (largo - ladoCuadro) / (nCuadros - 1));
+      return ancho >= alto ? [o, 0] : [0, o];
+    });
+    const mitad = lienzo(ladoCuadro, ladoCuadro), pincelMitad = mitad.getContext('2d');
     const recortePelota = lienzo(320, 320), pincelPelota = recortePelota.getContext('2d');
     const [mw, mh] = LECTURA.miniatura;
     const mini = lienzo(mw, mh), pincelMini = mini.getContext('2d', { willReadFrequently: true });
     const chico = lienzo(640, Math.round(640 * alto / ancho)), pincelChico = chico.getContext('2d', { willReadFrequently: true });
     let anterior = null;
-    let aroPrevio = null;
     // Lee un instante del video. anterior: miniatura del cuadro previo de la misma pasada, para la cámara.
+    // Pelota en el aire por movimiento (pasada propia): copia chica en gris.
+    const movAlto = Math.round(MOVIMIENTO.ancho * alto / ancho);
+    const movLienzo = lienzo(MOVIMIENTO.ancho, movAlto), movPincel = movLienzo.getContext('2d', { willReadFrequently: true });
     const leerCuadro = async (segundo, k) => {
       if (senal?.aborted) throw new ErrorGrowB('cancelado', 'Se canceló el análisis.');
       video.currentTime = segundo;
@@ -136,17 +151,17 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
         x: ox + d.boundingBox.originX * k2, y: oy + d.boundingBox.originY * k2, ancho: d.boundingBox.width * k2, alto: d.boundingBox.height * k2,
       }));
       let vistos = detectar(completo, 0, 0, 1);
-      for (const ox of [0, ancho - alto]) {
-        pincelMitad.drawImage(completo, ox, 0, alto, alto, 0, 0, alto, alto);
-        vistos = vistos.concat(detectar(mitad, ox, 0, 1));
+      for (const [ox, oy] of cuadrados) {
+        pincelMitad.drawImage(completo, ox, oy, ladoCuadro, ladoCuadro, 0, 0, ladoCuadro, ladoCuadro);
+        vistos = vistos.concat(detectar(mitad, ox, oy, 1));
       }
-      const cajas = unir(vistos.filter((d) => d.tipo === 'person' && d.confianza >= LECTURA.puntaje_persona && d.alto >= LECTURA.persona_minima * alto), 0.4);
+      const cajas = unir(vistos.filter((d) => d.tipo === 'person' && d.confianza >= LECTURA.puntaje_persona && d.alto >= LECTURA.persona_minima * Math.min(ancho, alto)), 0.4);
       let candidatasPelota = vistos.filter((d) => d.tipo === 'sports ball' && d.confianza >= LECTURA.puntaje_pelota);
       const datos = pincel.getImageData(0, 0, ancho, alto).data;
       const personas = [];
       for (const c of cajas) {
         let puntos = null;
-        if (c.alto >= LECTURA.pose_minima * alto) {
+        if (c.alto >= LECTURA.pose_minima * Math.min(ancho, alto)) {
           const lado = 1.25 * Math.max(c.ancho, c.alto);
           const [x0, y0] = [c.x + c.ancho / 2 - lado / 2, c.y + c.alto / 2 - lado / 2];
           recortar(pincelRecorte, completo, x0, y0, lado, LECTURA.lado_pose);
@@ -155,7 +170,9 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
           if (l?.length === 33) puntos = l.map((p) => ({ x: (x0 + p.x * lado) / ancho, y: (y0 + p.y * lado) / alto, visibilidad: Math.round((p.visibility ?? 0) * 100) / 100 }));
         }
         // La pelota, cuando importa, está cerca de las manos: se busca también en un recorte alrededor de ellas.
-        if (puntos) {
+        // No en el público sentado: no juega.
+        const sentado = sentadoPorPose(puntos);
+        if (puntos && !sentado) {
           const tr = Math.hypot((puntos[11].x + puntos[12].x - puntos[23].x - puntos[24].x) / 2 * ancho, (puntos[11].y + puntos[12].y - puntos[23].y - puntos[24].y) / 2 * alto);
           const manos = [15, 16].map((i) => puntos[i]);
           const mx = (manos[0].x + manos[1].x) / 2 * ancho, my = (manos[0].y + manos[1].y) / 2 * alto;
@@ -163,19 +180,19 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
           recortar(pincelPelota, completo, mx - lado / 2, my - lado / 2, lado, 320);
           candidatasPelota = candidatasPelota.concat(detectar(recortePelota, mx - lado / 2, my - lado / 2, lado / 320).filter((d) => d.tipo === 'sports ball' && d.confianza >= LECTURA.puntaje_pelota));
         }
-        personas.push({ caja: { x: c.x / ancho, y: c.y / alto, ancho: c.ancho / ancho, alto: c.alto / alto }, confianza: Math.round(c.confianza * 100) / 100, puntos, color: puntos ? colorTorso(datos, ancho, alto, puntos) : null });
+        personas.push({ caja: { x: c.x / ancho, y: c.y / alto, ancho: c.ancho / ancho, alto: c.alto / alto }, confianza: Math.round(c.confianza * 100) / 100, puntos, sentado, color: puntos ? colorTorso(datos, ancho, alto, puntos) : null });
       }
       const pelotas = unir(candidatasPelota, 0.3).slice(0, 6)
         .map((d) => ({ x: (d.x + d.ancho / 2) / ancho, y: (d.y + d.alto / 2) / alto, radio: (d.ancho + d.alto) / 4 / ancho, confianza: Math.round(d.confianza * 100) / 100 }));
-      // Aro: cada pocos cuadros, en una copia chica.
-      let aro = aroPrevio;
+      // Aros: cada pocos cuadros, en una copia chica, sin mirar sobre las personas (una camiseta roja no es un aro).
+      // Se guardan todos los candidatos: el partido decide después cuáles se repiten en el mismo lugar de la cancha.
+      let aros = null;
       if (LECTURA.aro_cada && k % LECTURA.aro_cada === 0) {
         pincelChico.drawImage(completo, 0, 0, chico.width, chico.height);
         const troncos = personas.filter((p) => p.puntos).map((p) => Math.hypot((p.puntos[11].x + p.puntos[12].x - p.puntos[23].x - p.puntos[24].x) / 2 * chico.width, (p.puntos[11].y + p.puntos[12].y - p.puntos[23].y - p.puntos[24].y) / 2 * chico.height));
-        const tr = troncos.length ? troncos.sort((a, b) => a - b)[Math.floor(troncos.length / 2)] : chico.height / 8;
-        const a = buscarAro({ datos: pincelChico.getImageData(0, 0, chico.width, chico.height).data, ancho: chico.width, alto: chico.height, diametro: 0.5 * tr });
-        aro = a ? { x: a.x + a.ancho / 2, y: a.y + a.alto / 2, ancho: a.ancho, confianza: a.confianza } : null;
-        aroPrevio = aro;
+        const tr = troncos.length ? troncos.sort((a, b) => a - b)[Math.floor(troncos.length / 2)] : Math.min(chico.width, chico.height) / 12;
+        const excluir = personas.map((p) => ({ x1: p.caja.x * chico.width, y1: p.caja.y * chico.height, x2: (p.caja.x + p.caja.ancho) * chico.width, y2: (p.caja.y + p.caja.alto) * chico.height }));
+        aros = buscarAros({ datos: pincelChico.getImageData(0, 0, chico.width, chico.height).data, ancho: chico.width, alto: chico.height, diametro: 0.5 * tr, excluir, holgura: LECTURA.aro_holgura }, LECTURA.aro_minimo);
       }
       // Cámara: corrimiento del fondo entre miniaturas.
       pincelMini.drawImage(completo, 0, 0, mw, mh);
@@ -200,19 +217,45 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
         }
       }
       const medPiso = piso.length >= 3 ? lab([0, 1, 2].map((n) => piso.map((c) => c[n]).sort((x, y) => x - y)[Math.floor(piso.length / 2)])) : null;
-      return { segundo, personas, pelotas, aro, piso: medPiso, camara: { dx: camara.dx / mw, dy: camara.dy / mh, error: Math.round(camara.error) } };
+      return { segundo, personas, pelotas, aros, piso: medPiso, camara: { dx: camara.dx / mw, dy: camara.dy / mh, error: Math.round(camara.error) } };
     };
     // Pasada rápida: todo el video.
     const paso = 1 / LECTURA.cuadros_por_segundo;
-    const total = Math.floor(video.duration / paso);
+    const total = Math.floor(duracion / paso);
     const cuadros = [];
     for (let k = 0; k < total; k += 1) {
       cuadros.push(await leerCuadro(k * paso, k));
-      alAvanzar({ etapa: 'partido', fraccion: 0.7 * (k + 1) / total });
+      alAvanzar({ etapa: 'partido', fraccion: 0.6 * (k + 1) / total });
     }
-    const lectura = { ancho, alto, duracion: video.duration, cuadros_por_segundo: LECTURA.cuadros_por_segundo, cuadros, ventanas: [] };
+    const lectura = { ancho, alto, duracion, duracion_video: video.duration, recortado, cuadros_por_segundo: LECTURA.cuadros_por_segundo, cuadros, ventanas: [], movimiento: [] };
+    // Pasada de la pelota por movimiento: todo el video, 15 cuadros por segundo, sin los modelos (barata). En la pasada
+    // rápida la pelota viaja demasiado entre dos cuadros para seguir su vuelo. Las personas (dónde no buscar, el tamaño y
+    // la línea de las cabezas) salen del cuadro más cercano de la pasada rápida.
+    const pasoMov = 1 / LECTURA.cuadros_movimiento, totalMov = Math.floor(duracion / pasoMov);
+    let grises = [];
+    for (let k = 0; k < totalMov; k += 1) {
+      if (senal?.aborted) throw new ErrorGrowB('cancelado', 'Se canceló el análisis.');
+      const segundo = k * pasoMov;
+      video.currentTime = segundo;
+      await new Promise((ok) => { video.onseeked = ok; });
+      movPincel.drawImage(video, 0, 0, MOVIMIENTO.ancho, movAlto);
+      const gris = aGris(movPincel.getImageData(0, 0, MOVIMIENTO.ancho, movAlto).data, MOVIMIENTO.ancho, movAlto);
+      const c = cuadros.length ? cuadros[Math.min(cuadros.length - 1, Math.round(segundo / paso))] : { personas: [] };
+      const troncos = c.personas.filter((p) => p.puntos).map((p) => Math.hypot((p.puntos[11].x + p.puntos[12].x - p.puntos[23].x - p.puntos[24].x) / 2 * MOVIMIENTO.ancho, (p.puntos[11].y + p.puntos[12].y - p.puntos[23].y - p.puntos[24].y) / 2 * movAlto)).sort((a, b) => a - b);
+      const cabezas = c.personas.map((p) => p.caja.y).sort((a, b) => a - b);
+      const r = movimientoDeCuadro({
+        actual: gris, previo: grises.at(-1), anterior: grises.at(-2), ancho: MOVIMIENTO.ancho, alto: movAlto,
+        // Con un margen: la persona se mueve entre su cuadro y este.
+        excluir: c.personas.map((p) => ({ x1: p.caja.x * MOVIMIENTO.ancho - 3, y1: p.caja.y * movAlto - 3, x2: (p.caja.x + p.caja.ancho) * MOVIMIENTO.ancho + 3, y2: (p.caja.y + p.caja.alto) * movAlto + 3 })),
+        tope: cabezas.length ? cabezas[Math.floor(cabezas.length / 2)] * movAlto : movAlto, tronco: troncos.length ? troncos[Math.floor(troncos.length / 2)] : 0,
+      });
+      grises = [...grises, gris].slice(-2);
+      const r3 = (v) => Math.round(v * 1000) / 1000;
+      lectura.movimiento.push({ segundo: r3(segundo), manchas: r.manchas.map((m) => ({ x: r3(m.x), y: r3(m.y), radio: r3(m.radio), confianza: m.confianza })), camara: r.camara && { dx: r.camara.dx, dy: r.camara.dy } });
+      alAvanzar({ etapa: 'partido', fraccion: 0.6 + 0.15 * (k + 1) / totalMov });
+    }
     // Pasada detallada: solo alrededor de cada posible suelta.
-    const tramos = ventanasDeSuelta(lectura, video.duration);
+    const tramos = ventanasDeSuelta(lectura, duracion);
     const totalDenso = tramos.reduce((n, [a, b]) => n + Math.floor((b - a) * LECTURA.cuadros_densos) + 1, 0);
     let hechos = 0;
     for (const [a, b] of tramos) {
@@ -221,7 +264,7 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
       for (let k = 0; a + k / LECTURA.cuadros_densos <= b; k += 1) {
         v.push(await leerCuadro(a + k / LECTURA.cuadros_densos, k));
         hechos += 1;
-        alAvanzar({ etapa: 'partido', fraccion: 0.7 + 0.3 * hechos / Math.max(1, totalDenso) });
+        alAvanzar({ etapa: 'partido', fraccion: 0.75 + 0.25 * hechos / Math.max(1, totalDenso) });
       }
       lectura.ventanas.push({ inicio: a, fin: b, cuadros_por_segundo: LECTURA.cuadros_densos, cuadros: v });
     }

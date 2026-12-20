@@ -2,7 +2,7 @@
 // Funciones puras sobre la lectura de leerPartido. El sujeto es siempre el equipo, nunca un chico: no salen números de
 // persona ni puntos del cuerpo. Observaciones de esta versión (elegidas por el usuario): marca, presión al balón,
 // espacios en el ataque y vuelta en defensa.
-import { PARTIDO, seguirPartido, equiposDeCuadros, equipoDe, nombresEquipos, labAHex, deFrente } from './partido.js';
+import { PARTIDO, seguirPartido, equiposDeCuadros, equipoDe, nombresEquipos, labAHex, deFrente, marcasDeLectura } from './partido.js';
 import { mediana } from './geometria.js';
 
 // Umbrales de la ficha (analisis_juego_criterios.json). Todos son criterio de entrenador, a validar.
@@ -39,8 +39,9 @@ export function analizarJuego(lectura, { grupo_edad = 'mayores', ficha } = {}) {
   const avisos = [];
   const PROPIOS = { pocos_jugadores: 'Se ven pocos jugadores a la vez: este modo mira el juego de todo el equipo. Abrí más la imagen: que entre media cancha entera.' };
   const aviso = (id, datos = {}) => { const a = ficha?.avisos?.find((x) => x.aviso_id === id); avisos.push({ aviso_id: id, texto: (a?.texto ?? PROPIOS[id] ?? id).replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? '') }); };
+  if (lectura.recortado) avisos.push({ aviso_id: 'recortado', texto: `El video dura ${Math.round(lectura.duracion_video)} s: miré los primeros ${Math.round(lectura.duracion)} s. Para ver el resto, recortalo en partes de hasta 30 segundos.` });
   const equipos = equiposDeCuadros(cuadros);
-  if (!equipos) { aviso('sin_equipos'); return { duracion: lectura.duracion, equipos: [], linea: [], observaciones: [], avisos, textos: textosFijos(ficha) }; }
+  if (!equipos) { aviso('sin_equipos'); return { duracion: lectura.duracion, equipos: [], linea: [], observaciones: [], avisos, textos: textosFijos(ficha), marcas: marcasDeLectura(lectura, null) }; }
   const nombres = nombresEquipos(equipos.centros);
   const describir = (e) => ({ id: `equipo_${e + 1}`, muestra_color: labAHex(equipos.centros[e]), nombre: nombres[e] });
 
@@ -95,7 +96,7 @@ export function analizarJuego(lectura, { grupo_edad = 'mayores', ficha } = {}) {
   if (tamano.some((n) => n < JUEGO.equipo_minimo)) {
     aviso('pocos_jugadores');
     for (const e of [0, 1]) for (const id of ['marca', 'presion_balon', 'ocupacion_ataque', 'transicion_defensiva']) noEvaluable(id, e, `Se ven menos de ${JUEGO.equipo_minimo} jugadores de cada equipo a la vez. Para ver el juego del equipo, abrí la imagen: que entre media cancha entera.`);
-    return { duracion: lectura.duracion, equipos: [0, 1].map(describir), tamano_equipo: tamano, linea, observaciones, avisos, textos: textosFijos(ficha) };
+    return { duracion: lectura.duracion, equipos: [0, 1].map(describir), tamano_equipo: tamano, linea, observaciones, avisos, textos: textosFijos(ficha), marcas: marcasDeLectura(lectura, equipos) };
   }
   for (const D of [0, 1]) {
     const A = 1 - D; // D defiende mientras A ataca
@@ -268,5 +269,5 @@ export function analizarJuego(lectura, { grupo_edad = 'mayores', ficha } = {}) {
     }
   }
   if (cuadros.filter((c) => [0, 1].some((e) => deColor(c, e).length >= visiblesMin(e))).length * dt < 3) aviso('pocos_conjunto');
-  return { duracion: lectura.duracion, equipos: [0, 1].map(describir), tamano_equipo: tamano, linea, observaciones, avisos, textos: textosFijos(ficha) };
+  return { duracion: lectura.duracion, equipos: [0, 1].map(describir), tamano_equipo: tamano, linea, observaciones, avisos, textos: textosFijos(ficha), marcas: marcasDeLectura(lectura, equipos) };
 }

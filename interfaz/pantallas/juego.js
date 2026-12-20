@@ -1,5 +1,6 @@
 // Análisis de juego (D-28, docs/ejercicios/analisis_juego.md): cómo jugó cada color de camiseta.
 // El sujeto es siempre el equipo, nunca un chico. Lo que se sugiere trabajar se muestra como consejo para probar.
+import { crearResalte } from '../resalte_partido.js';
 import * as base from '../../datos/base.js';
 import { aviso, cambiar, confirmarBorrado, h } from '../dom.js';
 import { icono } from '../arte.js';
@@ -15,6 +16,8 @@ export async function verJuego(ctx) {
   let video = sesion.archivos.get(juego.id) ?? null;
   if (!video) { try { video = await base.leerVideo(juego.id); } catch (e) { console.warn(e); } }
   const reproductor = video ? h('video', { clase: 'video-partido', controls: true, playsinline: true, preload: 'metadata', src: URL.createObjectURL(video) }) : null;
+  // Video en gris con lo que miró la app en color (pedido del usuario).
+  const resalte = reproductor ? crearResalte(reproductor, juego.marcas, (juego.equipos ?? []).map((e) => e.muestra_color)) : null;
   let fin = null;
   reproductor?.addEventListener('timeupdate', () => { if (fin !== null && reproductor.currentTime >= fin) { reproductor.pause(); fin = null; } });
   const ver = (a, b) => {
@@ -83,7 +86,7 @@ export async function verJuego(ctx) {
   return {
     titulo: 'Análisis de juego', subtitulo: `${nombreCategoria(categoria(juego.grupo_edad))}. ${fechaYHora(juego.fecha)}`, volver: { href: '#/', texto: 'Inicio' },
     contenido: [
-      reproductor ?? h('p', { clase: 'ayuda' }, 'El video no está guardado en este dispositivo: se ve solo el análisis.'),
+      resalte?.elemento ?? h('p', { clase: 'ayuda' }, 'El video no está guardado en este dispositivo: se ve solo el análisis.'),
       h('section', null,
         juego.textos?.encabezado && h('p', null, juego.textos.encabezado),
         ...(juego.textos?.aviso_fijo ?? []).map((t) => h('p', { clase: 'ayuda' }, t)),

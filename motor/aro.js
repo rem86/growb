@@ -98,7 +98,7 @@ function medirOvalo(mapa, w, h, cx, cy, puntos, minimo = 0) {
 }
 
 // visible: ancho de lo que se ve rojizo. El óvalo mide parecido; si tiene soporte, menos.
-function ovalo(c, pared, ancho, alto, diametro, visible) {
+function ovalo(c, pared, ancho, alto, diametro, visible, maximo = ANCHO[1]) {
   const [x0, y0, w, h] = [c.x - 3, c.y - 3, c.w + 6, c.h + 6];
   const fino = new Uint8Array(w * h); // engrosado un píxel
   const k = Math.max(1, Math.round(visible / 36)); // reducción para la primera búsqueda
@@ -112,7 +112,7 @@ function ovalo(c, pared, ancho, alto, diametro, visible) {
     grueso[Math.floor(y / k) * W + Math.floor(x / k)] = 1;
   }
   let m = { s: 0.35 };
-  const a2 = Math.min(0.6 * visible / k, 0.5 * ANCHO[1] * diametro / k);
+  const a2 = Math.min(0.6 * visible / k, 0.5 * maximo * diametro / k);
   for (let a = Math.max(5, 0.2 * visible / k, 0.45 * ANCHO[0] * diametro / k); a <= a2; a *= 1.12) for (let b = Math.max(2, 0.14 * a); b <= Math.min(0.6 * a, 0.55 * H); b += Math.max(0.8, 0.08 * a)) for (const giro of GIROS) {
     const [rapida, fina] = [forma(a, b, giro, 4), forma(a, b, giro, 2)];
     const paso = Math.max(1, 0.1 * a);
@@ -146,14 +146,40 @@ function ovalo(c, pared, ancho, alto, diametro, visible) {
 // vuelo: parábola de la pelota en los mismos píxeles, si se conoce. mira: 1 si tira hacia la derecha, -1 hacia la izquierda.
 // persona: {x1, y1, x2, y2} del jugador, en píxeles: ahí no se busca.
 // → {x, y, ancho, alto, confianza, estimado: false} entre 0 y 1 (x, y: esquina superior izquierda), o null
-export function buscarAro({ datos, ancho, alto, vuelo: v = null, diametro, mira = null, persona = null }) {
-  if (!(diametro > 0)) return null;
+export function buscarAro(entrada) {
+  const hallados = candidatosAro(entrada);
+  if (!(hallados[0]?.puntaje >= MINIMO) || (hallados[1] && hallados[0].puntaje - hallados[1].puntaje < 0.15)) return null; // con dos parecidos no se sabe cuál es
+  const [a] = hallados;
+  const { ancho, alto } = entrada;
+  return { x: a.x / ancho, y: a.y / alto, ancho: a.w / ancho, alto: a.h / alto, confianza: redondear(Math.min(0.9, a.puntaje), 2), estimado: false };
+}
+
+// Todos los aros del cuadro (en un partido puede haber dos o más), del más claro al menos. Mismas entradas que buscarAro.
+// → [{x, y, ancho, alto, confianza}] entre 0 y 1, sin repetir el mismo lugar.
+export function buscarAros(entrada, minimo = MINIMO) {
+  const { ancho, alto } = entrada;
+  const lista = [];
+  for (const a of candidatosAro(entrada)) {
+    if (a.puntaje < minimo) continue;
+    const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    if (lista.some((b) => Math.abs(b.cx - cx) < Math.max(a.w, b.w) && Math.abs(b.cy - cy) < Math.max(a.w, b.w))) continue;
+    lista.push({ cx, cy, w: a.w, x: a.x / ancho, y: a.y / alto, ancho: a.w / ancho, alto: a.h / alto, confianza: redondear(Math.min(0.9, a.puntaje), 2) });
+  }
+  return lista.map(({ cx, cy, w, ...r }) => r);
+}
+
+// excluir: cajas {x1, y1, x2, y2} en píxeles donde no se busca (las personas de un partido: una camiseta roja no es un aro).
+// holgura: multiplica el tamaño máximo (en un partido el aro puede estar mucho más cerca de la cámara que los jugadores).
+export function candidatosAro({ datos, ancho, alto, vuelo: v = null, diametro, mira = null, persona = null, excluir = [], holgura = 1 }) {
+  const maximo = ANCHO[1] * holgura;
+  if (!(diametro > 0)) return [];
   const inicio = v ? posicionEn(v, v.t0) : null;
   const tope = Math.max(0, Math.min(alto, Math.ceil(inicio?.y ?? persona?.y2 ?? alto)));
   const rojo = new Uint8Array(ancho * tope);
   for (let k = 0; k < rojo.length; k += 1) {
     const [x, y] = [k % ancho, Math.floor(k / ancho)];
     if (persona && x >= persona.x1 && x <= persona.x2 && y >= persona.y1 && y <= persona.y2) continue;
+    if (excluir.length && excluir.some((e) => x >= e.x1 && x <= e.x2 && y >= e.y1 && y <= e.y2)) continue;
     rojo[k] = esRojizo(datos[4 * k], datos[4 * k + 1], datos[4 * k + 2]) ? 1 : 0;
   }
   const gris = (x, y) => { const k = 4 * (y * ancho + x); return 0.3 * datos[k] + 0.59 * datos[k + 1] + 0.11 * datos[k + 2]; };
@@ -166,14 +192,14 @@ export function buscarAro({ datos, ancho, alto, vuelo: v = null, diametro, mira 
   for (const filas of lista) {
     const x1 = Math.min(...filas.map((f) => f.x1));
     const toda = { x: x1, y: filas[0].y, w: Math.max(...filas.map((f) => f.x2)) - x1 + 1, h: filas.at(-1).y - filas[0].y + 1 };
-    const cabe = ovalos < MAX_OVALOS && toda.w > 0.6 * ANCHO[0] * diametro && toda.w <= 2 * ANCHO[1] * diametro && toda.h <= toda.w && toda.h >= 0.07 * toda.w;
+    const cabe = ovalos < MAX_OVALOS && toda.w > 0.6 * ANCHO[0] * diametro && toda.w <= 2 * maximo * diametro && toda.h <= toda.w && toda.h >= 0.07 * toda.w;
     if (cabe) ovalos += 1;
     const margen = Math.round(0.2 * toda.w);
-    const a = (cabe ? ovalo({ x: toda.x - margen, y: toda.y - margen, w: toda.w + 2 * margen, h: toda.h + 2 * margen }, pared, ancho, alto, diametro, toda.w) : null) ?? franja(filas);
+    const a = (cabe ? ovalo({ x: toda.x - margen, y: toda.y - margen, w: toda.w + 2 * margen, h: toda.h + 2 * margen }, pared, ancho, alto, diametro, toda.w, maximo) : null) ?? franja(filas);
     // Una línea fina no alcanza: puede ser el borde de una pared o una raya de la cancha.
     if (!a || a.w < 12 || a.h < Math.max(3, 0.07 * a.w)) continue;
     const proporcion = a.w / diametro;
-    if (proporcion < ANCHO[0] || proporcion > ANCHO[1]) continue;
+    if (proporcion < ANCHO[0] || proporcion > maximo) continue;
     const [cx, cy] = [a.x + a.w / 2, a.y + a.h / 2];
     if (mira && persona && (mira > 0 ? cx < persona.x2 : cx > persona.x1)) continue;
     // Red: justo debajo hay hilos, o sea, muchos cambios de claro a oscuro, y ya no es rojizo.
@@ -195,9 +221,7 @@ export function buscarAro({ datos, ancho, alto, vuelo: v = null, diametro, mira 
     if (puntaje >= MINIMO - 0.15) hallados.push({ ...a, puntaje });
   }
   hallados.sort((a, b) => b.puntaje - a.puntaje);
-  if (!(hallados[0]?.puntaje >= MINIMO) || (hallados[1] && hallados[0].puntaje - hallados[1].puntaje < 0.15)) return null; // con dos parecidos no se sabe cuál es
-  const [a] = hallados;
-  return { x: a.x / ancho, y: a.y / alto, ancho: a.w / ancho, alto: a.h / alto, confianza: redondear(Math.min(0.9, a.puntaje), 2), estimado: false };
+  return hallados;
 }
 
 // Parecido entre dos recortes en grises, de -1 a 1. Los píxeles fuera de la imagen no cuentan.

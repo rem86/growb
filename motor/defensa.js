@@ -18,6 +18,7 @@ const BORDE_TRAMO = 0.2; // segundos que se descartan al principio y al final de
 const PARADO_MINIMO = 0.4; // segundos de parado para usarlo de referencia [heurística]
 const CAMBIO_ESCALA = 0.1; // del tamaño del cuerpo entre tramos
 const SUAVE = 0.15; // segundos de la ventana para suavizar [heurística]
+const PIES_VISTOS = 0.5; // parte de los cuadros con los dos tobillos a la vista [heurística]
 const POSICION_MINIMA = 0.5; // segundos quieto en la posición para medirla [heurística]
 const DESPLAZAMIENTO_MINIMO = 1; // segundos de desplazamiento para medirlo [heurística]
 const PARADO_QUIETO = 0.5; // anchos de hombros que puede moverse la cadera estando parado [heurística]
@@ -286,6 +287,12 @@ export function medirDefensa(criterio, contexto) {
   const r = MEDIDORES[criterio.criterio_id]({ ...contexto, a: ayudas(s) });
   if (!r) return { motivo: `No se ve bien esa parte del cuerpo. ${COMO_FILMAR}` };
   if (r.motivo) return r;
+  // Lo que usa los tobillos necesita verlos: con los pies fuera del cuadro no se estima.
+  if (r.indices.includes(TI) || r.indices.includes(TD)) {
+    let vistos = 0;
+    for (let i = r.desde; i <= r.hasta; i += 1) if (!s.estimado(TI, i) && !s.estimado(TD, i)) vistos += 1;
+    if (vistos < PIES_VISTOS * (r.hasta - r.desde + 1)) return { motivo: `No se ven bien los pies: quedan fuera del cuadro o tapados. ${COMO_FILMAR}` };
+  }
   const { confianza: producto, factores } = calcularConfianza(s, { indices: r.indices, indice: r.indice, desde: r.desde, hasta: r.hasta, camara: contexto.camara, metodo: 'pelota' });
   const confianza = redondear(acotar(producto, 0, 1), 2);
   const estimado = Boolean(r.estimado) || r.indices.some((n) => s.estimado(n, r.indice)) || confianza < contexto.confianzaMinima;

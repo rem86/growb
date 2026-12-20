@@ -12,6 +12,7 @@ const CAMBIO_TRONCO = 0.35; // diferencia de largo del tronco que todavía se co
 const MANO_CLARA = 0.6; // una muñeca tiene que estar bastante más cerca de la pelota que la otra [heurística]
 const PIES_VISTOS = 0.5; // parte de los puntos de los pies vistos alrededor del despegue [heurística]
 const ARO_CERCA = 2; // largos de tronco entre la mano que suelta y el aro: en la bandeja suelta casi en el aro [heurística]
+const MANO_MIN_PX = 15; // píxeles de la muñeca a los nudillos para medir la muñeca (ficha 0.3, medibilidad_mano)
 const SUELTA_CERCA = 0.3; // segundos: en la bandeja la pelota sale cerca de lo más alto del salto [heurística]
 const EN_EL_PISO = 0.2; // largos de tronco sobre el piso que todavía cuentan como apoyado [heurística]
 const SUBIDA_MAXIMA = 0.9; // segundos del despegue a lo más alto: un salto real sube en unos 0,3 a 0,5 s; deja margen para una cámara que acompaña [heurística]
@@ -402,8 +403,11 @@ const MEDIDORES = {
   muneca_suelta({ e, s }) {
     if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
     if (!e.signo) return { motivo: `No se distingue hacia dónde corre el jugador. ${COMO_FILMAR}` };
+    // La suelta tiene que verse por la pelota: si se estimó por el brazo, el instante es dudoso y la ventana también.
+    if (e.suelta.metodo === 'brazo') return { motivo: `No se ve la pelota salir de la mano, así que no se sabe el instante justo de la suelta y no se puede medir la muñeca. ${COMO_FILMAR}` };
     const P = PUNTOS[e.mano], t0 = s.t[e.suelta.cuadro];
     let mejor = null, estimado = false;
+    const largos = [];
     for (let i = 0; i < s.t.length; i += 1) {
       if (!enVentana(s, i, t0, t0 + 0.15)) continue;
       const c = s.punto(P.codo, i), m = s.punto(P.muneca, i);
@@ -413,12 +417,16 @@ const MEDIDORES = {
       if (h21 && !h21.estimado && h21.confianza >= 0.5 && distancia(h21.puntos[0], m) < 0.5 * e.tronco) n = h21.puntos[9];
       else { const [ix, me] = [s.punto(P.indice, i), s.punto(P.menique, i)]; if (ix && me) { n = medio(ix, me); est = true; } }
       if (!n) continue;
+      largos.push(distancia(m, n));
       // Solo es flexión si la punta de la mano va hacia el tablero respecto de la línea codo-muñeca.
       const cruz = ((m.x - c.x) * (n.y - m.y) - (m.y - c.y) * (n.x - m.x)) * e.signo;
       const v = cruz < 0 ? angulo(c, m, n) : 180;
       if (!mejor || v < mejor.v) { mejor = { v, i }; estimado = est; }
     }
     if (!mejor) return { motivo: `No se ve bien la mano al soltar. ${COMO_FILMAR}` };
+    // Ficha: 3 píxeles de error sobre 15 de mano son unos 11°, casi la tolerancia. Con la mano más chica, el ángulo es ruido.
+    const largo = mediana(largos);
+    if (largo < MANO_MIN_PX) return { motivo: `La mano se ve muy chica en el video (unos ${Math.round(largo)} píxeles de la muñeca a los nudillos) para medir la muñeca. Filmá en mayor resolución o un poco más cerca, sin dejar de ver el aro y los pasos.` };
     return { valor: redondear(mejor.v, 0), indice: mejor.i, desde: mejor.i, hasta: mejor.i, indices: [P.codo, P.muneca], estimado: estimado || e.manoEstimada, geometria: null };
   },
 

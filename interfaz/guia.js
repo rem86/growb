@@ -27,7 +27,7 @@ const PASOS_PARTIDO = [
   ['Ubicación', 'Desde la tribuna o un costado de la cancha, lo más alto que puedas, con el celular horizontal.'],
   ['Cámara', 'En la mano está bien: seguí la jugada con movimientos suaves y sin zoom.'],
   ['Tiene que verse', 'El aro y los jugadores enteros, con los pies, cuando hay un tiro o una bandeja.'],
-  ['Duración', 'Mejor de a partes (un cuarto o unos minutos): un partido entero tarda mucho en analizarse en el celular.'],
+  ['Duración', 'Hasta 30 segundos por video. Filmá o recortá el partido en partes y analizá cada una.'],
   ['Autorización', 'Aparecen chicos de los dos equipos: hace falta la autorización de un adulto responsable por cada uno.'],
 ];
 

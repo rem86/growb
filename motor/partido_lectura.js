@@ -31,6 +31,7 @@ export const LECTURA = {
   lado_pelota: 3, // largos de tronco del recorte alrededor de las manos
   lado_pelota_min: 64, // píxeles
   cuadros_densos: 12, // por segundo, en la pasada detallada [heurística]
+  duracion_maxima: 30, // segundos por video (decisión del usuario)
 };
 
 const iou = (a, b) => {
@@ -110,6 +111,8 @@ export async function leerPartido(archivo, { alAvanzar = () => {}, senal } = {})
   try {
     video.src = direccion;
     await new Promise((ok, mal) => { video.onloadeddata = ok; video.onerror = () => mal(new ErrorGrowB('video_ilegible', 'No se pudo abrir el video. Probá con otro archivo.')); });
+    // Hasta 30 s por video (decisión del usuario, D-27): un partido se analiza de a partes.
+    if (Number.isFinite(video.duration) && video.duration > LECTURA.duracion_maxima + 0.5) throw new ErrorGrowB('video_largo', `El video dura ${Math.round(video.duration)} s y el máximo es ${LECTURA.duracion_maxima} s. Recortalo en partes de hasta ${LECTURA.duracion_maxima} segundos y analizá cada una.`);
     const escala = Math.min(1, LECTURA.ancho_maximo / video.videoWidth);
     const [ancho, alto] = [Math.round(video.videoWidth * escala), Math.round(video.videoHeight * escala)];
     const completo = lienzo(ancho, alto), pincel = completo.getContext('2d', { willReadFrequently: true });

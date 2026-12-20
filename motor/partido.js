@@ -26,7 +26,9 @@ export const PARTIDO = {
   equipos_delta: 15, // ΔE mínimo entre los dos colores
   piso_delta: 15, // ΔE: un torso de este parecido con el piso no cuenta [heurística]
   color_certeza: 0.6,
-  mostrar: 0.5, posibles: 0.3,
+  // Lista principal: el usuario acepta que solo 2 de cada 10 sean correctas, así que todo lo que cumple las señales
+  // obligatorias va a la lista principal, con su certeza a la vista. La precisión real todavía no está medida.
+  mostrar: 0.3, posibles: 0.3,
   union_s: 1,
   seguir: 1.0, // T: cuánto puede moverse una cadera entre dos cuadros para ser la misma persona [heurística]
   seguir_color: 20, // ΔE [heurística]

@@ -82,8 +82,8 @@ export async function liberarModelo() {
 
 // Elige al jugador y limpia los puntos una sola vez. Función pura.
 // pelotas: una por cuadro, o nada. Solo ayuda a elegir si hay varias personas.
-export function armarCuerpo({ ancho, alto, tiempos, seguidor, pelotas }) {
-  const { puntos, aviso } = seguidor.elegir(pelotas);
+export function armarCuerpo({ ancho, alto, tiempos, seguidor, pelotas, sinPelota = false }) {
+  const { puntos, aviso } = seguidor.elegir(pelotas, { sinPelota });
   const cuadros = limpiarCuerpo({ ancho, alto, cuadros: tiempos.map((segundo, cuadro) => ({ cuadro, segundo, puntos: puntos[cuadro], pelota: null })) });
   return { cuadros, crudos: puntos, tronco: largoDeTronco({ cuadros, ancho, alto }), avisos: aviso ? [aviso] : [] };
 }
@@ -173,7 +173,8 @@ function leerImagen(lienzo) {
   return { datos: lienzo.getContext('2d').getImageData(0, 0, lienzo.width, lienzo.height).data };
 }
 
-export async function analizarVideo(archivo, { mano = 'auto', alAvanzar = () => {}, senal } = {}) {
+// ejercicio: el elegido con el botón; en la defensa (sin pelota) se analiza a la persona que mejor se ve.
+export async function analizarVideo(archivo, { mano = 'auto', alAvanzar = () => {}, senal, ejercicio = 'tiro_libre' } = {}) {
   if (mano !== 'auto' && !PUNTOS[mano]) throw new ErrorGrowB('mano_invalida', 'La mano de tiro no es válida.');
   revisarArchivo(archivo);
   revisarCancelado(senal);
@@ -243,7 +244,7 @@ export async function analizarVideo(archivo, { mano = 'auto', alAvanzar = () => 
             if (d) pelotas[i] = { x: d.x / tamano.ancho, y: d.y / tamano.alto, radio: (d.ancho + d.alto) / 4 / tamano.ancho, confianza: d.confianza };
           });
         }
-        const cuerpo = armarCuerpo({ ...tamano, tiempos, seguidor, pelotas });
+        const cuerpo = armarCuerpo({ ...tamano, tiempos, seguidor, pelotas, sinPelota: ejercicio === 'defensa' });
         const { cuadros, tronco } = cuerpo;
         const plan = planearRepaso({ cuadros, ...tamano, mano });
         const candidatos = tiempos.map(() => null);

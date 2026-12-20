@@ -81,7 +81,8 @@ export function crearSeguidor({ ancho, alto }) {
 
     // Elige sin preguntar: quien tiene la pelota; si no se sabe, quien hace el gesto de tiro;
     // si tampoco, la persona más visible y estable. → {puntos: por cuadro o null, aviso: {codigo, mensaje} | null}
-    elegir(pelotas = []) {
+    // sinPelota: ejercicios sin pelota (defensa): no se elige por la pelota ni por el gesto de tiro.
+    elegir(pelotas = [], { sinPelota = false } = {}) {
       const conAlguien = cuadros.filter((c) => c.personas.size).length;
       if (!conAlguien) {
         throw new ErrorGrowB('jugador_no_detectado', 'No se detectó a ninguna persona en el video. Filmá de costado, con buena luz y todo el cuerpo dentro del cuadro.');
@@ -104,8 +105,8 @@ export function crearSeguidor({ ancho, alto }) {
         return a[clave] >= minimo && a[clave] >= ventaja * b[clave] ? a : null;
       };
       const [elegida, motivo] = [
-        [gana('conPelota', 5, 1.5), 'a quien tiene la pelota'],
-        [gana('gesto', GESTO_CLARO, 1.5), 'a quien hace el gesto de tiro'],
+        [!sinPelota && gana('conPelota', 5, 1.5), 'a quien tiene la pelota'],
+        [!sinPelota && gana('gesto', GESTO_CLARO, 1.5), 'a quien hace el gesto de tiro'],
         [gana('presencia', 0, 1), 'a la persona que mejor se ve'],
       ].find(([d]) => d);
       return { puntos: elegida.puntos, aviso: { codigo: 'varias_personas', mensaje: `Aparecen varias personas en el video. Se analizó ${motivo}. Si no es el jugador, filmá de nuevo con una sola persona en el cuadro.` } };

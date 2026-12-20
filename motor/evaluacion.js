@@ -278,7 +278,7 @@ export function evaluarDefensaCon(criterios, puntosVideo, { grupo_edad: pedido }
   const salida = {
     ejercicio: 'defensa', grupo_edad, liberacion: null, fases: ubicadas,
     analisis_fases: [], a_corregir: [], datos_sin_juicio: datosDefensa(criterios, contexto, instante), aro: null,
-    correcciones: [], mediciones_a_validar: [], geometrias: [], no_medidos: [], avisos: [...(puntosVideo.avisos ?? [])].filter((a) => !/aro|pelota/.test(a.codigo ?? '')),
+    correcciones: [], mediciones_a_validar: [], geometrias: [], no_medidos: [], avisos: [...(puntosVideo.avisos ?? [])].filter((a) => !/aro|pelota|mano|salida|liberacion/.test(a.codigo ?? '')),
   };
   const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante, medirDefensa)]));
   completarSalida(criterios, grupo, evaluados, ubicadas, salida, null);

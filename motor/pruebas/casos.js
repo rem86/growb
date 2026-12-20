@@ -967,6 +967,11 @@ export function listarPruebas(criterios) {
     igual(c.get('bajada_cadera').estimado, true); igual(c.get('tronco_adelante').estado, 'sin_dato');
     igual(r.avisos.some((a) => a.codigo === 'sin_parado'), true);
   });
+  prueba('defensa: un desplazamiento de menos de un segundo no se juzga', () => {
+    const r = evaluarDefensaCon(fichaDefensa(), crearDefensa({ tramo: 0.25, cambio: 0.1 }), { grupo_edad: 'mini' });
+    const c = criteriosDe(r);
+    igual(c.get('pies_separados').estado, 'sin_dato'); igual(c.get('bajada_cadera').estado === 'sin_dato', false);
+  });
   prueba('defensa: sin desplazamiento se explica cómo filmar', () => {
     const v = crearDefensa({ velocidad: 0 });
     const r = evaluarDefensaCon(fichaDefensa(), v, { grupo_edad: 'mini' });

@@ -18,6 +18,9 @@ const BORDE_TRAMO = 0.2; // segundos que se descartan al principio y al final de
 const PARADO_MINIMO = 0.4; // segundos de parado para usarlo de referencia [heurística]
 const CAMBIO_ESCALA = 0.1; // del tamaño del cuerpo entre tramos
 const SUAVE = 0.15; // segundos de la ventana para suavizar [heurística]
+const POSICION_MINIMA = 0.5; // segundos quieto en la posición para medirla [heurística]
+const DESPLAZAMIENTO_MINIMO = 1; // segundos de desplazamiento para medirlo [heurística]
+const PARADO_QUIETO = 0.5; // anchos de hombros que puede moverse la cadera estando parado [heurística]
 
 const medio = (a, b) => (a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : null);
 const percentil = (v, q) => { const o = [...v].sort((a, b) => a - b); return o.length ? o[Math.min(o.length - 1, Math.max(0, Math.round(q * (o.length - 1))))] : null; };
@@ -61,9 +64,14 @@ export function eventosDefensa(s) {
   for (let i = 0; i < n && alturaInicial; i += 1) {
     if (altura[i] !== null && altura[i] < alturaInicial * (1 - EMPIEZA_A_BAJAR)) { baja = i; break; }
   }
-  const hayParado = baja !== null && s.t[baja] - s.t[0] >= PARADO_MINIMO;
-  const enParado = hayParado ? [...Array(baja).keys()] : [];
+  let hayParado = baja !== null && s.t[baja] - s.t[0] >= PARADO_MINIMO;
+  let enParado = hayParado ? [...Array(baja).keys()] : [];
   const anchosParado = enParado.map(a.anchoHombros).filter((v) => v !== null);
+  // Parado es quieto: si la cadera se corre de costado, no es la referencia de pie.
+  if (hayParado) {
+    const xs = enParado.map((i) => x[i]).filter((q) => q !== null);
+    if (!anchosParado.length || Math.max(...xs) - Math.min(...xs) > PARADO_QUIETO * mediana(anchosParado)) { hayParado = false; enParado = []; }
+  }
 
   // Referencias del cuerpo. Sin parado: la altura de pie se estima con el largo de la pierna.
   let ref;
@@ -132,7 +140,7 @@ const dentroDeTramo = (s, t, i) => s.t[i] >= s.t[t.desde] + BORDE_TRAMO && s.t[i
 const indicesDe = (s, t) => { const v = []; for (let i = t.desde; i <= t.hasta; i += 1) if (dentroDeTramo(s, t, i)) v.push(i); return v.length >= 3 ? v : Array.from({ length: t.hasta - t.desde + 1 }, (_, k) => t.desde + k); };
 // Último segundo de la posición.
 function ventanaPosicion(s, e) {
-  if (!e.posicion) return null;
+  if (!e.posicion || s.t[e.posicion.hasta] - s.t[e.posicion.desde] < POSICION_MINIMA) return null;
   const v = [];
   for (let i = e.posicion.hasta; i >= e.posicion.desde && s.t[e.posicion.hasta] - s.t[i] <= 1; i -= 1) v.unshift(i);
   return v.length ? v : null;
@@ -273,6 +281,8 @@ export const MEDIBLES_DEFENSA = Object.keys(MEDIDORES);
 export function medirDefensa(criterio, contexto) {
   const { s, e } = contexto;
   if (e.motivo) return { motivo: e.motivo };
+  const total = e.tramos.reduce((n, t) => n + s.t[t.hasta] - s.t[t.desde], 0);
+  if (['desplazamiento', 'cambio_direccion'].includes(criterio.fase) && total < DESPLAZAMIENTO_MINIMO) return { motivo: `El desplazamiento de costado dura muy poco para medirlo. ${COMO_FILMAR}` };
   const r = MEDIDORES[criterio.criterio_id]({ ...contexto, a: ayudas(s) });
   if (!r) return { motivo: `No se ve bien esa parte del cuerpo. ${COMO_FILMAR}` };
   if (r.motivo) return r;

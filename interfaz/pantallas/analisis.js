@@ -45,7 +45,7 @@ export async function analisis(ctx) {
     navigator.wakeLock?.request('screen').then((w) => { if (signal.aborted) w.release(); else pantallaActiva = w; }, () => {});
     try {
       const puntos = await sesion.motor.analizarVideo(p.archivo, {
-        mano: 'auto', alAvanzar, senal: signal,
+        mano: 'auto', alAvanzar, senal: signal, ejercicio: p.referencia ? 'tiro_libre' : p.ejercicio ?? 'tiro_libre',
       });
       if (signal.aborted) return;
       const intento = p.intento ?? { id: base.nuevoId(), fecha: new Date().toISOString(), apodo: null, es_referencia: Boolean(p.referencia), etiqueta: p.referencia?.etiqueta ?? null, ejercicio: p.referencia ? 'tiro_libre' : p.ejercicio ?? 'tiro_libre' };

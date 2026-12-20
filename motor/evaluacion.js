@@ -11,6 +11,7 @@ import { direccionDelTiro, medir, revisarCamara } from './metricas.js';
 import { seguimiento } from './mirada.js';
 import { ajustarVuelo, estimarAro, rapidezEn } from './vuelo.js';
 import { datosBandeja, eventosBandeja, fasesBandeja, manoDeLaBandeja, medirBandeja } from './bandeja.js';
+import { datosDefensa, eventosDefensa, fasesDefensa, medirDefensa } from './defensa.js';
 
 const EPS = 1e-9;
 const numero = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -97,7 +98,7 @@ function completarSalida(criterios, grupo, evaluados, ubicadas, salida, metodoSa
     const ubicada = ubicadas.find((u) => u.fase === f.id);
     salida.analisis_fases.push({
       fase: f.id, nombre: f.nombre, inicio: ubicada?.inicio ?? null, fin: ubicada?.fin ?? null,
-      ...(f.descriptiva ? { estado: 'no_aplica', estimado: false } : estadoDeFase(lista, Boolean(ubicada), { tildeSinPrincipales: criterios.ejercicio === 'bandeja' })),
+      ...(f.descriptiva ? { estado: 'no_aplica', estimado: false } : estadoDeFase(lista, Boolean(ubicada), { tildeSinPrincipales: criterios.ejercicio !== 'tiro_libre' })),
       orientativo: lista.some((c) => c.estado !== 'sin_criterio' && c.orientativo),
       dimensiones: criterios.dimensiones.map(({ id }) => {
         const propios = lista.filter((c) => criterios.criterios.find((d) => d.criterio_id === c.criterio_id).dimension === id);
@@ -257,6 +258,33 @@ export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido }
   if (suelta?.estimado) salida.avisos.push({ codigo: 'salida_estimada', mensaje: 'No se vio bien la pelota al salir de la mano. El momento de la suelta se calculó con el movimiento del brazo y es menos seguro.' });
   if (!e.motivo && !e.recogidaVista) salida.avisos.push({ codigo: 'recogida_estimada', mensaje: 'No se vio la pelota llegar a las manos: el comienzo de los pasos está calculado.' });
   if (!salida.aro) salida.avisos.push({ codigo: 'aro_no_ubicado', mensaje: 'El aro no se ve en el video.' });
+  const orden = (a, b) => (a.prioridad ?? 99) - (b.prioridad ?? 99);
+  salida.correcciones.sort(orden);
+  salida.mediciones_a_validar.sort(orden);
+  return salida;
+}
+
+// Defensa y desplazamiento (docs/ejercicios/defensa.md): de frente, sin pelota.
+export function evaluarDefensaCon(criterios, puntosVideo, { grupo_edad: pedido } = {}) {
+  const grupo = grupoDe(criterios, pedido);
+  const { grupo_edad, nombre } = grupo;
+  revisarPuntos(puntosVideo);
+  const s = prepararSeries(puntosVideo);
+  const e = eventosDefensa(s);
+  const instante = (i) => ({ segundo: puntosVideo.cuadros[i].segundo, cuadro: puntosVideo.cuadros[i].cuadro ?? i });
+  const tamano = { ancho: puntosVideo.ancho, alto: puntosVideo.alto };
+  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: e.ref?.estimada ? 0.6 : 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto };
+  const ubicadas = e.motivo ? [] : fasesDefensa(s, e);
+  const salida = {
+    ejercicio: 'defensa', grupo_edad, liberacion: null, fases: ubicadas,
+    analisis_fases: [], a_corregir: [], datos_sin_juicio: datosDefensa(criterios, contexto, instante), aro: null,
+    correcciones: [], mediciones_a_validar: [], geometrias: [], no_medidos: [], avisos: [...(puntosVideo.avisos ?? [])].filter((a) => !/aro|pelota/.test(a.codigo ?? '')),
+  };
+  const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante, medirDefensa)]));
+  completarSalida(criterios, grupo, evaluados, ubicadas, salida, null);
+  if (e.motivo) salida.avisos.push({ codigo: 'defensa_no_ubicada', mensaje: e.motivo });
+  if (!e.motivo && !e.hayParado) salida.avisos.push({ codigo: 'sin_parado', mensaje: 'El jugador no empieza parado: la altura de pie se calculó con el largo de las piernas y las alturas son menos seguras. Pedile que empiece un segundo parado, de frente.' });
+  if (!e.motivo && !e.cambios.length) salida.avisos.push({ codigo: 'sin_cambio', mensaje: 'No hubo cambio de dirección: filmá ida y vuelta.' });
   const orden = (a, b) => (a.prioridad ?? 99) - (b.prioridad ?? 99);
   salida.correcciones.sort(orden);
   salida.mediciones_a_validar.sort(orden);

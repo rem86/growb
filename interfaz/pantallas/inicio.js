@@ -25,7 +25,7 @@ export async function inicio(ctx) {
   const guia = h('div', null, guiaFilmacion(sesion.pedido?.ejercicio ?? 'tiro_libre'));
   const ejercicio = ejercicios && opciones({
     titulo: '¿Qué ejercicio?', nombre: 'ejercicio', clase: 'opciones-ejercicio', elegido: sesion.pedido?.referencia ? null : sesion.pedido?.ejercicio ?? null,
-    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: e.id === 'bandeja' ? 'Llegando al aro, con los dos pasos' : 'Desde la línea, quieto' })),
+    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: { bandeja: 'Llegando al aro, con los dos pasos', defensa: 'Posición y desplazamiento, sin pelota' }[e.id] ?? 'Desde la línea, quieto' })),
     alElegir: (id) => cambiar(guia, guiaFilmacion(id)),
   });
   const grupo = opciones({
@@ -46,7 +46,7 @@ export async function inicio(ctx) {
     const hayUso = aceptado || casilla.checked;
     const hayEjercicio = !ejercicio || ejercicio.valor() !== null;
     grupo.mostrarError(hayGrupo ? null : 'Primero elegí la categoría: así miramos el tiro con los criterios de su edad.');
-    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre o bandeja.');
+    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre, bandeja o defensa.');
     errorUso.hidden = hayUso;
     if (!hayGrupo) grupo.enfocar(); else if (!hayEjercicio) ejercicio.enfocar(); else if (!hayUso) casilla.focus();
     return hayGrupo && hayEjercicio && hayUso;

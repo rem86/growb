@@ -20,8 +20,10 @@ import { leerVideo, revisarArchivo } from '../video.js';
 import * as motor from '../index.js';
 import { crearTiro, SALIDA } from './sintetico.js';
 import { crearBandeja } from './sintetico_bandeja.js';
+import { crearDefensa } from './sintetico_defensa.js';
+import { eventosDefensa, MEDIBLES_DEFENSA } from '../defensa.js';
 import { eventosBandeja, MEDIBLES_BANDEJA } from '../bandeja.js';
-import { evaluarBandejaCon } from '../evaluacion.js';
+import { evaluarBandejaCon, evaluarDefensaCon } from '../evaluacion.js';
 import { crearVideoFalso } from './video_falso.js';
 
 const copia = (x) => JSON.parse(JSON.stringify(x));
@@ -928,6 +930,48 @@ export function listarPruebas(criterios) {
     cerca(r.fases.find((f) => f.fase === 'despegue').fin, 6, 0.3, 'despegue en el tiempo del video');
     igual(r.datos_sin_juicio.some((d) => /por segundo/.test(d.unidad ?? '')), false);
   });
+  // ---- Defensa y desplazamiento (docs/ejercicios/defensa.md) ----
+  const fichaDefensa = () => revisarCriterios(JSON.parse(readFileDefensa()), MEDIBLES_DEFENSA);
+  const criteriosDe = (r) => new Map(r.analisis_fases.flatMap((f) => f.dimensiones.flatMap((d) => d.criterios)).map((x) => [x.criterio_id, x]));
+  prueba('defensa.json es válido y el motor mide todos sus criterios', () => {
+    const f = fichaDefensa();
+    igual(f.ejercicio, 'defensa');
+    igual(f.fases.map((x) => x.id), ['parado', 'posicion', 'desplazamiento', 'cambio_direccion']);
+  });
+  prueba('defensa: ubica la posición, los tres tramos y los dos cambios de dirección', () => {
+    const e = eventosDefensa(prepararSeries(crearDefensa()));
+    igual(e.hayParado, true); igual(e.tramos.length, 3); igual(e.cambios.length, 2);
+    igual(e.tramos.map((t) => t.signo), [1, -1, 1]);
+    cerca(e.tramos[0].desde / 30, 3, 0.15, 'arranque');
+  });
+  prueba('defensa: buena posición y buen desplazamiento salen bien', () => {
+    const r = evaluarDefensaCon(fichaDefensa(), crearDefensa(), { grupo_edad: 'mini' });
+    const c = criteriosDe(r);
+    cerca(c.get('bajada_cadera').valor, 15, 1, 'bajada'); cerca(c.get('ancho_base').valor, 1.6, 0.05, 'base');
+    cerca(c.get('pies_separados').valor, 1.1, 0.1, 'separados'); igual(c.get('pies_sin_cruzar').valor, 0);
+    igual(c.get('manos_activas').valor, 100);
+    for (const f of ['posicion', 'desplazamiento', 'cambio_direccion']) igual(r.analisis_fases.find((x) => x.fase === f).estado, 'bien', f);
+    igual(r.analisis_fases.find((x) => x.fase === 'parado').estado, 'no_aplica');
+    igual(r.datos_sin_juicio.find((d) => d.id === 'cantidad_tramos_cambios').valor, 3);
+  });
+  prueba('defensa: cadera alta, pies cruzados, tronco caído y manos abajo se piden mejorar', () => {
+    const r = evaluarDefensaCon(fichaDefensa(), crearDefensa({ bajada: 4, manosArriba: false, cruza: true, inclinacion: 60 }), { grupo_edad: 'mini' });
+    const c = criteriosDe(r);
+    igual(c.get('bajada_cadera').estado, 'a_mejorar'); igual(c.get('pies_sin_cruzar').valor, 1);
+    igual(c.get('manos_activas').estado, 'a_mejorar');
+    cerca(c.get('tronco_adelante').valor, 60, 5, 'tronco adelante'); igual(c.get('tronco_adelante').estado, 'a_mejorar');
+  });
+  prueba('defensa: sin parado al principio se estima, tronco_adelante sin dato y se avisa', () => {
+    const r = evaluarDefensaCon(fichaDefensa(), crearDefensa({ parado: 0 }), { grupo_edad: 'mini' });
+    const c = criteriosDe(r);
+    igual(c.get('bajada_cadera').estimado, true); igual(c.get('tronco_adelante').estado, 'sin_dato');
+    igual(r.avisos.some((a) => a.codigo === 'sin_parado'), true);
+  });
+  prueba('defensa: sin desplazamiento se explica cómo filmar', () => {
+    const v = crearDefensa({ velocidad: 0 });
+    const r = evaluarDefensaCon(fichaDefensa(), v, { grupo_edad: 'mini' });
+    igual(r.avisos.some((a) => a.codigo === 'defensa_no_ubicada'), true);
+  });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];
     igual(estadoDeFase(l, true, { tildeSinPrincipales: true }).estado, 'bien');
@@ -940,6 +984,9 @@ export function listarPruebas(criterios) {
 let textoBandeja = null;
 export const usarBandeja = (texto) => { textoBandeja = texto; };
 const readFileBandeja = () => textoBandeja ?? globalThis.readFile('web/motor/bandeja.json');
+let textoDefensa = null;
+export const usarDefensa = (texto) => { textoDefensa = texto; };
+const readFileDefensa = () => textoDefensa ?? globalThis.readFile('web/motor/defensa.json');
 
 // informar({nombre, error}) por cada prueba → {pasaron, fallaron}
 export async function ejecutarPruebas(criterios, informar) {

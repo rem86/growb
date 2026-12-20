@@ -87,7 +87,7 @@ export function crearGrafico({ descriptivos, duracion, alElegir }) {
   function pintarTabla(nombreCriterio) {
     const filas = momentosClave(estado.fases, estado.items);
     cambiar(tabla, h('table', null,
-      h('caption', null, 'Datos en los momentos principales del tiro'),
+      h('caption', null, 'Datos en los momentos principales'),
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Momento'), variables.map((v) => h('th', { scope: 'col' }, v.unidad === 'grados' ? v.nombre : `${v.nombre} (${nombreUnidad(v.unidad)})`)))),
       h('tbody', null, filas.map((f) => {
         const c = cuadros.reduce((m, q) => (Math.abs(q.segundo - f.segundo) < Math.abs(m.segundo - f.segundo) ? q : m), cuadros[0]);

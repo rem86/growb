@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { certeza, deCien } from './formato.js';
 import { explicarConfianza } from './logica.js';
 
-export const QUE_DICE = 'Es un puntaje de 0 a 100 sobre qué tan bien se pudo medir, no sobre si el tiro estuvo bien. Es una regla propia. Todavía no es una probabilidad comprobada: para eso falta comparar con mediciones hechas a mano.';
+export const QUE_DICE = 'Es un puntaje de 0 a 100 sobre qué tan bien se pudo medir, no sobre si el movimiento salió bien. Es una regla propia. Todavía no es una probabilidad comprobada: para eso falta comparar con mediciones hechas a mano.';
 
 const TEXTOS = {
   visibilidad: ['Se ve el cuerpo', 'Qué tan claras se ven las articulaciones que usa esta medición.', 'Filmá con buena luz, con ropa que deje ver codos y rodillas, y sin nadie por delante.'],

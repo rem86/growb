@@ -1,0 +1,685 @@
+{
+  "ejercicio": "defensa",
+  "version": "0.1",
+  "fecha": "2026-12-19",
+  "estado_general": "orientativo",
+  "aviso": "Orientativo: los rangos son propuestas a validar. No hay rangos publicados de la posición defensiva ni del desplazamiento lateral para ningún grupo de edad.",
+  "fichas": {
+    "criterios": "docs/ejercicios/defensa.md",
+    "grupos": "docs/ejercicios/grupos-edad.md"
+  },
+  "condiciones": {
+    "ejercicio_filmado": "Posición y deslizamiento en la línea de tiro libre, sin pelota: parado de frente a la cámara 1 s, baja a la posición y se queda 2 s, se desliza de costado de una punta de la línea a la otra (ida, vuelta e ida: tres tramos y dos cambios de dirección) y termina en posición 1 s. Si no hay línea de 3,60 m, dos conos a unos 3,5 m sobre una línea paralela a la cámara. En premini alcanza con ida y vuelta.",
+    "origen_recorrido": "Moverse sobre una línea paralela a la cámara es una decisión para poder medir: si el jugador se acerca o se aleja, las alturas se deforman. No es la única forma correcta de defender.",
+    "camara": "De frente al jugador, centrada y en ángulo recto con la línea por la que se mueve, a unos 4,5 m (4 a 5), a la altura de la cintura de un adulto (alrededor de 1 m), horizontal, fija y sin zoom. Entran las dos puntas de la línea con un paso de margen, los pies siempre visibles y el jugador ocupa al menos un tercio del alto de la imagen.",
+    "duracion_s": [10, 15],
+    "duracion_max_s": 20,
+    "fps_recomendado": 60,
+    "fps_minimo": 30,
+    "variantes_analizadas": "Empezar hacia la derecha o hacia la izquierda. Desplazamiento con o sin saltito.",
+    "variantes_no_analizadas": "Defensa al jugador con pelota, retroceso en diagonal, cierre (closeout) y paso de carrera con giro de cadera.",
+    "sin_pelota": "No hay pelota ni aro que identificar; la mano con sus dedos no se evalúa."
+  },
+  "unidades": {
+    "porcentaje_altura_cadera": { "nombre": "% de la altura de la cadera", "explicacion": "Cuánto bajó la cadera respecto de cuando estaba parado al principio del video. Ejemplo: 'Bajaste la cadera un 12 %'." },
+    "puntos_porcentaje_altura_cadera": { "nombre": "puntos de % de la altura de la cadera", "explicacion": "Cuánto subió la cadera: si venía bajado un 12 % y quedó en 5 %, subió 7 puntos." },
+    "veces_ancho_hombros": { "nombre": "veces el ancho de hombros", "explicacion": "Distancia entre los tobillos dividida por la distancia entre los hombros. Pies debajo de los hombros = 1,0." },
+    "grados": { "nombre": "grados", "explicacion": "Inclinación del tronco." },
+    "porcentaje_tiempo": { "nombre": "% del tiempo", "explicacion": "Parte del desplazamiento en que pasa algo." },
+    "veces": { "nombre": "veces", "explicacion": "Cantidad de veces que pasa algo." },
+    "nota": "No se usan 'largos de tronco'."
+  },
+  "referencia": {
+    "altura_pie": "Mediana, en la fase parado, de la distancia vertical entre el punto medio de las caderas y el tobillo más bajo.",
+    "ancho_hombros": "Mediana, en la fase parado, de la distancia horizontal entre los hombros.",
+    "largo_tronco_pie": "Mediana, en la fase parado, de la distancia entre el punto medio de las caderas y el punto medio de los hombros. Solo la usa tronco_adelante.",
+    "sin_parado": "Si el video empieza con el jugador ya en posición, la altura de pie se estima como largo del muslo más largo de la pierna, en los cuadros en que se ven más largos, y todo lo que dependa de ella se marca estimado. tronco_adelante queda sin_dato. El ancho de hombros se toma de la posición.",
+    "cambio_escala": "Si el tamaño del cuerpo en la imagen cambia más de un 10 % entre tramos (el jugador se acercó o se alejó de la cámara), las medidas de altura se marcan estimadas."
+  },
+  "pelotas": {
+    "5": { "diametro_m": 0.22, "verificado": false },
+    "6": { "diametro_m": 0.23, "verificado": false },
+    "7": { "diametro_m": 0.242, "verificado": true }
+  },
+  "grupos": [
+    {
+      "grupo_edad": "premini",
+      "nombre": "Mosquitos y Premini",
+      "edad_min": 6,
+      "edad_max": 9,
+      "categorias_cab": [
+        { "nombre": "Mosquitos", "codigo": "U7", "edad_min": 6, "edad_max": 7, "verificado": true },
+        { "nombre": "Premini", "codigo": "U9", "edad_min": 8, "edad_max": 9, "verificado": true }
+      ],
+      "pelota": { "femenina": 5, "masculina": 5, "depende_de_rama": false, "texto": "N.º 5" },
+      "aro_m": 2.6,
+      "max_correcciones": 1,
+      "que_cambia": [
+        "Se prioriza abrir los pies, bajar y no cruzar los pies al moverse.",
+        "Se toleran los saltitos y que un pie toque al otro al deslizarse: forman parte del gesto a esta edad.",
+        "Todavía no se evalúan que no junten los pies, el rebote ni el cambio de dirección.",
+        "Si se cansan de estar bajos, conviene acortar el recorrido (dos conos a 2 m) y jugar de a pocos segundos."
+      ]
+    },
+    {
+      "grupo_edad": "mini",
+      "nombre": "Mini",
+      "edad_min": 10,
+      "edad_max": 11,
+      "categorias_cab": [
+        { "nombre": "Mini", "codigo": "U11", "edad_min": 10, "edad_max": 11, "verificado": true }
+      ],
+      "pelota": { "femenina": 5, "masculina": 5, "depende_de_rama": false, "texto": "N.º 5" },
+      "aro_m": 2.6,
+      "max_correcciones": 2,
+      "que_cambia": [
+        "Se prioriza no cruzar los pies y no pararse al moverse.",
+        "Se tolera que hacia un lado salga peor que hacia el otro.",
+        "Todavía no se usan rangos de adultos.",
+        "Respecto del grupo anterior, se suman, como detalle, no juntar los pies, el rebote, la inclinación hacia adelante y el cambio de dirección."
+      ]
+    },
+    {
+      "grupo_edad": "juveniles",
+      "nombre": "Infantil a Juvenil",
+      "edad_min": 12,
+      "edad_max": 17,
+      "categorias_cab": [
+        { "nombre": "Infantil", "codigo": "U13", "edad_min": 12, "edad_max": 13, "verificado": true },
+        { "nombre": "Cadetes", "codigo": "U15", "edad_min": 14, "edad_max": 15, "verificado": true },
+        { "nombre": "Juveniles", "codigo": "U17", "edad_min": 16, "edad_max": 17, "verificado": true }
+      ],
+      "pelota": {
+        "femenina": 6,
+        "masculina": 7,
+        "depende_de_rama": true,
+        "texto": "N.º 6 en U13 y en femenino; n.º 7 en U15 y U17 masculino"
+      },
+      "aro_m": 3.05,
+      "max_correcciones": 3,
+      "que_cambia": [
+        "Se prioriza mantenerse bajo en todo el recorrido, también al cambiar de dirección.",
+        "Se tolera que la posición baja cueste más por un tiempo durante un estirón.",
+        "Todavía no se usan rangos de adultos.",
+        "Respecto de Mini, se pide algo más de bajada y no juntar los pies y frenar con la base abierta pasan a ser principales."
+      ]
+    },
+    {
+      "grupo_edad": "mayores",
+      "nombre": "U21 y Mayores",
+      "edad_min": 18,
+      "edad_max": null,
+      "categorias_cab": [
+        { "nombre": "U21", "codigo": "U21", "edad_min": 18, "edad_max": 21, "verificado": true },
+        { "nombre": "Mayores", "codigo": null, "edad_min": 22, "edad_max": null, "verificado": false }
+      ],
+      "pelota": { "femenina": 6, "masculina": 7, "depende_de_rama": true, "texto": "N.º 6 en femenino y n.º 7 en masculino" },
+      "aro_m": 3.05,
+      "max_correcciones": 3,
+      "que_cambia": [
+        "Se prioriza un desplazamiento bajo y controlado. Más rápido no significa mejor si se pierde la posición.",
+        "Se toleran estilos distintos de manos y de altura si el desplazamiento es controlado.",
+        "Respecto de Infantil a Juvenil, los rangos son los mismos: no encontré datos de adultos para esta posición."
+      ]
+    }
+  ],
+  "categorias_no_incluidas": [
+    {
+      "nombre": "Pulguitas",
+      "codigo": "U5",
+      "edad_min": 4,
+      "edad_max": 5,
+      "motivo": "No hay base para proponer criterios."
+    }
+  ],
+  "dimensiones": [
+    { "id": "angulos", "nombre": "Ángulos y postura", "aclaracion": "En este ejercicio incluye la altura de la cadera y el ancho de los pies, que reemplazan a los ángulos que de frente no se miden bien." },
+    { "id": "fuerza", "nombre": "Impulso", "aclaracion": "Sin criterios en esta versión: la velocidad depende del esfuerzo y de lo que pida el entrenador. Se muestran los tiempos como datos. Un video no mide fuerza." },
+    { "id": "motricidad", "nombre": "Motricidad" }
+  ],
+  "eventos": {
+    "altura_cadera": "Distancia vertical entre el punto medio de las caderas y el tobillo más bajo (el apoyado).",
+    "empieza_a_bajar": "La altura de la cadera baja más de 3 % de la altura de pie y sigue bajando.",
+    "deja_de_bajar": "La altura de la cadera cambia menos de 2 % de la altura de pie durante 0,2 s.",
+    "inicio_desplazamiento": "La cadera se mueve de costado a más de 0,5 anchos de hombros por segundo durante 0,2 s.",
+    "cambio_direccion": "La velocidad lateral de la cadera cambia de signo. Inicio: baja de la mitad del pico del tramo anterior. Fin: supera la mitad del pico del tramo siguiente, en la otra dirección. Instante del cambio: cuadro con velocidad lateral cero.",
+    "fin_desplazamiento": "La velocidad lateral queda por debajo de 0,5 anchos de hombros por segundo durante 0,3 s y no vuelve a subir.",
+    "dos_pies_en_el_aire": "Los dos tobillos por encima del nivel del piso a la vez durante al menos 2 cuadros a 30 por segundo. Solo se cuenta como dato.",
+    "nota": "Definiciones prácticas, a ajustar con videos reales."
+  },
+  "fases": [
+    { "id": "parado", "nombre": "Parado (referencia)", "inicio": "Primer cuadro del video", "fin": "Cuadro anterior a que la cadera empiece a bajar", "criterios": [], "no_aplica": ["angulos", "fuerza", "motricidad"], "descriptiva": true },
+    { "id": "posicion", "nombre": "Posición", "inicio": "La cadera deja de bajar", "fin": "Cuadro anterior al inicio del desplazamiento", "criterios": ["bajada_cadera", "ancho_base", "tronco_adelante"], "no_aplica": ["fuerza", "motricidad"] },
+    { "id": "desplazamiento", "nombre": "Desplazamiento", "inicio": "Inicio del desplazamiento o fin de un cambio de dirección", "fin": "Inicio del siguiente cambio de dirección o fin del desplazamiento", "criterios": ["cadera_baja_desplazamiento", "tronco_lateral", "pies_sin_cruzar", "pies_separados", "rebote_cadera", "manos_activas"], "no_aplica": ["fuerza"], "repetible": true },
+    { "id": "cambio_direccion", "nombre": "Cambio de dirección", "inicio": "Inicio del cambio", "fin": "Fin del cambio", "criterios": ["base_en_cambio", "cadera_en_cambio"], "no_aplica": ["fuerza"], "repetible": true }
+  ],
+  "regla_tilde": {
+    "confianza_para_visto": 0.4,
+    "estados_criterio": {
+      "bien": "objetivo_min - tolerancia <= valor <= objetivo_max + tolerancia; null = sin límite de ese lado. También si el margen de error conocido cruza el límite: ante la duda no se corrige, y se marca estimado",
+      "a_mejorar": "el valor queda fuera de ese intervalo",
+      "sin_dato": "no hay ninguna base para medir ni para estimar (el motivo lo explica)",
+      "sin_criterio": "no hay rango para el grupo; no cuenta para la fase"
+    },
+    "estimado": {
+      "criterio": "true si algún dato necesario (puntos, pies, referencia de parado o cambio de dirección) fue estimado, si la confianza es menor que confianza_para_visto, si la ventana de medición quedó incompleta, si el tamaño del cuerpo cambió más de un 10 % entre tramos (solo medidas de altura) o si el margen de error conocido cruza el límite",
+      "fase_y_dimension": "true si el estado no se mantendría usando solo los criterios no estimados",
+      "fase_y_dimension_detalle": [
+        "bien: true si algún principal es estimado; en una dimensión sin principales, si todos sus criterios medidos son estimados",
+        "a_mejorar por principales: true si todos los principales a_mejorar son estimados",
+        "a_mejorar por secundarios: true si los secundarios a_mejorar no estimados son menos de dos en una fase, o ninguno en una dimensión"
+      ],
+      "texto": "Estimado",
+      "validacion": "Las mediciones estimadas no se usan para validar rangos ni para calcular la precisión."
+    },
+    "fases_repetibles": "desplazamiento y cambio_direccion se muestran como una sola fase cada una. Cada criterio se resume según resumen_repeticiones (peor = el valor más alejado del objetivo entre todas las repeticiones); momento es el cuadro de esa repetición.",
+    "estados_fase_en_orden": [
+      { "estado": "no_aplica", "condicion": "la fase es descriptiva (descriptiva: true), o no hay ningún criterio con rango para el grupo" },
+      { "estado": "sin_dato", "condicion": "no se pudo ubicar ni estimar la fase" },
+      { "estado": "a_mejorar", "condicion": "al menos un criterio principal está a_mejorar" },
+      { "estado": "sin_dato", "condicion": "al menos un criterio principal está sin_dato" },
+      { "estado": "a_mejorar", "condicion": "dos o más criterios secundarios están a_mejorar" },
+      { "estado": "bien", "condicion": "todos los principales están bien y hay como máximo un secundario a_mejorar" }
+    ],
+    "estados_dimension_en_orden": [
+      { "estado": "no_aplica", "condicion": "no hay criterios con rango para ese grupo, fase y dimensión" },
+      { "estado": "a_mejorar", "condicion": "al menos un criterio está a_mejorar" },
+      { "estado": "sin_dato", "condicion": "al menos un principal está sin_dato, o no se midió ningún criterio" },
+      { "estado": "bien", "condicion": "en los demás casos" }
+    ],
+    "notas": [
+      "El estado bien se muestra con un tilde.",
+      "Un criterio estimado cuenta igual que uno visto. El tilde o el a_mejorar que dependa de él lleva siempre la marca estimado.",
+      "Un secundario sin_dato no impide el tilde, pero se informa.",
+      "Si hay tilde con un secundario a_mejorar, se muestra como detalle para pulir.",
+      "Mientras los criterios no estén validados, el tilde se rotula orientativo.",
+      "En premini la fase cambio_direccion queda no_aplica: no tiene criterios con rango.",
+      "Si el video no tiene cambio de dirección (solo ida), cambio_direccion queda sin_dato con el motivo 'No hubo cambio de dirección: filmá ida y vuelta'."
+    ]
+  },
+  "criterios": [
+    {
+      "criterio_id": "bajada_cadera",
+      "nombre": "Bajar la cadera en la posición",
+      "fase": "posicion",
+      "dimension": "angulos",
+      "unidad": "% de la altura de la cadera",
+      "puntos": ["cadera_izquierda", "cadera_derecha", "tobillo_izquierdo", "tobillo_derecho"],
+      "metrica": "100 × (1 − altura de la cadera ÷ altura de pie). Altura de la cadera: distancia vertical entre el punto medio de las caderas y el tobillo más bajo. Reemplaza al ángulo de rodilla, que de frente no se mide bien. Con muslo y pierna del mismo largo, 8 % ≈ rodilla a 135°, 12 % ≈ 125°, 18 % ≈ 115° (geometría).",
+      "instante": "Mediana del último segundo de la fase posicion (o de toda la fase si dura menos). momento = cuadro central de esa ventana.",
+      "requiere": ["pose", "pies", "referencia_parado"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "De frente, con el jugador sobre una línea paralela a la cámara, la cadera y los tobillos se ven siempre y la escala no cambia. Baja a media si no hay fase parado y la referencia se estima.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [8, null], "tolerancia": 3, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [10, null], "tolerancia": 3, "peso": "principal", "prioridad": 3, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [12, null], "tolerancia": 3, "peso": "principal", "prioridad": 5, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [12, null], "tolerancia": 3, "peso": "principal", "prioridad": 5, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Te quedaste casi parado.",
+            "como": "Abrí los pies y sentate en una silla invisible.",
+            "por_que": "Así estás listo para salir rápido a cualquier lado.",
+            "ejercicio_correctivo": "\"Sillita\". A la señal, todos se sientan en la silla invisible y se quedan quietos contando hasta 3; a la otra señal, se paran. Un juego de 3 minutos."
+          },
+          "si_alto": null,
+          "bien": "¡Qué bien te sentaste en la silla invisible!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "En la posición, la cadera queda casi a la altura de cuando estás parado.",
+            "como": "Doblá las rodillas y bajá la cadera, como para sentarte, con el pecho arriba.",
+            "por_que": "Con las piernas dobladas podés salir rápido para cualquier lado sin perder el equilibrio.",
+            "ejercicio_correctivo": "Desde parado, bajar a la posición a la señal y quedarse 3 segundos. 3 series de 5, con pausa."
+          },
+          "si_alto": null,
+          "bien": "Bien: bajaste la cadera en la posición."
+        }
+      ],
+      "razonamiento": "Se enseña la posición con las rodillas dobladas [D3, solo extracto de un buscador]. No encontré valores publicados para chicos. Los números salen de geometría: solo señalan la posición casi parada. Bajar mucho no es error: no hay límite superior. No se pide quietud porque un pequeño movimiento de rodillas antes de salir hizo más rápido el paso lateral en adultos [D2].",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.2" }
+    },
+    {
+      "criterio_id": "ancho_base",
+      "nombre": "Ancho de los pies en la posición",
+      "fase": "posicion",
+      "dimension": "angulos",
+      "unidad": "veces el ancho de hombros",
+      "puntos": ["tobillo_izquierdo", "tobillo_derecho", "hombro_izquierdo", "hombro_derecho"],
+      "metrica": "Distancia horizontal entre los tobillos dividida por el ancho de hombros de referencia (fase parado). Pies debajo de los hombros ≈ 1,0.",
+      "instante": "Mediana del último segundo de la fase posicion. momento = cuadro central de esa ventana.",
+      "requiere": ["pose", "pies", "referencia_parado"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "De frente, los tobillos y los hombros se ven bien.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [0.9, 2.0], "tolerancia": 0.2, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [1.0, 1.9], "tolerancia": 0.2, "peso": "principal", "prioridad": 4, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [1.0, 1.8], "tolerancia": 0.15, "peso": "principal", "prioridad": 7, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [1.0, 1.8], "tolerancia": 0.15, "peso": "principal", "prioridad": 7, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Tus pies estaban muy juntitos.",
+            "como": "Abrí los pies más que los hombros, como un puente.",
+            "por_que": "Con los pies abiertos no te caés.",
+            "ejercicio_correctivo": "\"Pies en las marcas\". Dos marcas en el piso un poco más anchas que los hombros: a la señal, saltar y caer con un pie en cada marca, sentado en la silla invisible. Un juego de 3 minutos."
+          },
+          "si_alto": {
+            "que": "Abriste los pies muchísimo.",
+            "como": "Juntá un poco los pies: un poquito más afuera que los hombros.",
+            "por_que": "Así te podés mover rápido.",
+            "ejercicio_correctivo": "\"Pies en las marcas\". Dos marcas en el piso un poco más anchas que los hombros: a la señal, saltar y caer con un pie en cada marca. Un juego de 3 minutos."
+          },
+          "bien": "¡Pies abiertos como un puente, muy bien!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "En la posición, los pies quedan más juntos que los hombros.",
+            "como": "Separalos un poco más que el ancho de tus hombros.",
+            "por_que": "Con la base ancha tenés equilibrio y podés salir para los dos lados.",
+            "ejercicio_correctivo": "Dos marcas en el piso a un ancho de hombros y medio: bajar a la posición con un pie en cada marca y quedarse 3 segundos, 5 veces; después lo mismo sin marcas. 3 series."
+          },
+          "si_alto": {
+            "que": "En la posición, los pies quedan muy separados.",
+            "como": "Acercalos hasta que queden un poco más afuera que los hombros.",
+            "por_que": "Con los pies demasiado abiertos cuesta dar el primer paso.",
+            "ejercicio_correctivo": "Dos marcas en el piso a un ancho de hombros y medio: bajar a la posición con un pie en cada marca y salir de costado dos pasos. 3 series de 5."
+          },
+          "bien": "Bien: buena base, con los pies a la distancia justa."
+        }
+      ],
+      "razonamiento": "Se enseña 'pies a la altura de los hombros o un poco más' [D3, solo extracto de un buscador]. El techo señala bases tan abiertas que cuesta dar el primer paso. Más amplio en premini. No encontré valores publicados para ningún grupo.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.2" }
+    },
+    {
+      "criterio_id": "tronco_adelante",
+      "nombre": "Tronco hacia adelante",
+      "fase": "posicion",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["hombro_izquierdo", "hombro_derecho", "cadera_izquierda", "cadera_derecha"],
+      "metrica": "Inclinación aproximada hacia adelante: arccos(largo aparente del tronco ÷ largo del tronco en la fase parado), con el cociente limitado a 1. Largo del tronco: punto medio de las caderas a punto medio de los hombros. No distingue adelante de atrás.",
+      "instante": "Mediana del último segundo de la fase posicion.",
+      "requiere": ["pose", "referencia_parado"],
+      "no_corregir_si": ["bajada_cadera"],
+      "medibilidad": "baja",
+      "medibilidad_motivo": "Es una aproximación: de frente un tronco inclinado se ve más corto. Depende de la altura de la cámara y de la perspectiva; con inclinaciones chicas, un error de pocos puntos en el largo cambia muchos grados. Con más de 45° la diferencia de largo supera el 30 % y se detecta mejor. Sin fase parado queda sin_dato.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [null, 45], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 45], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 45], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "En la posición, te inclinás mucho hacia adelante doblando la cintura.",
+            "como": "Bajá con las piernas y dejá el pecho arriba, mirando al frente.",
+            "por_que": "Con el pecho arriba ves mejor al rival y no se te va el peso hacia adelante.",
+            "ejercicio_correctivo": "Bajar a la posición sosteniendo una pelota contra el pecho y mirando un punto a la altura de los ojos, 3 segundos. 3 series de 5."
+          },
+          "si_bajo": null,
+          "bien": "Bien: pecho arriba en la posición."
+        }
+      ],
+      "razonamiento": "Se enseña una leve inclinación hacia adelante [D3, solo extracto de un buscador]; solo se señala doblarse mucho de cintura. Sin criterio en premini: la medición es débil y bajada_cadera ya señala el error más común. No se corrige si bajada_cadera está a mejorar: primero bajar con las piernas. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.2" }
+    },
+    {
+      "criterio_id": "cadera_baja_desplazamiento",
+      "nombre": "Bajo al desplazarse",
+      "fase": "desplazamiento",
+      "dimension": "angulos",
+      "unidad": "% de la altura de la cadera",
+      "puntos": ["cadera_izquierda", "cadera_derecha", "tobillo_izquierdo", "tobillo_derecho"],
+      "metrica": "Mediana, en cada tramo, de 100 × (1 − altura de la cadera ÷ altura de pie), sin los primeros y los últimos 0,2 s del tramo.",
+      "instante": "Cada tramo de desplazamiento. momento = cuadro central del tramo informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose", "pies", "referencia_parado"],
+      "no_corregir_si": ["bajada_cadera"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "Moviéndose sobre una línea paralela a la cámara la escala no cambia y la cadera se ve siempre. Se marca estimado si el tamaño del cuerpo cambia más de un 10 % entre tramos.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [6, null], "tolerancia": 3, "peso": "principal", "prioridad": 4, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [8, null], "tolerancia": 3, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [10, null], "tolerancia": 3, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [10, null], "tolerancia": 3, "peso": "principal", "prioridad": 1, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Al moverte, te paraste.",
+            "como": "Movete sentado en la silla invisible, como un cangrejo bajito.",
+            "por_que": "Bajito llegás más rápido.",
+            "ejercicio_correctivo": "\"Cangrejo bajo el puente\". Dos compañeros sostienen una cinta a la altura de la cabeza del chico en posición: pasar de costado por debajo sin tocarla. Un juego de 3 minutos."
+          },
+          "si_alto": null,
+          "bien": "¡Te moviste bajito como un cangrejo!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Al desplazarte, la cadera sube y te quedás más parado que en la posición.",
+            "como": "Mantené las rodillas dobladas en cada paso, como en la posición del principio.",
+            "por_que": "Bajo, das pasos más rápidos y reaccionás antes.",
+            "ejercicio_correctivo": "Desplazamiento lateral por debajo de una cinta o un palo sostenido a la altura de la cabeza en posición. 3 series de 3 idas y vueltas, con pausa."
+          },
+          "si_alto": null,
+          "bien": "Bien: te mantuviste bajo al desplazarte."
+        }
+      ],
+      "razonamiento": "Pararse al moverse es el error más frecuente (criterio de entrenador). Los rangos son 2 puntos menos exigentes que en la posición porque al moverse es normal subir algo. No se corrige si la posición ya estaba alta: primero la posición. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3" }
+    },
+    {
+      "criterio_id": "tronco_lateral",
+      "nombre": "Tronco derecho al desplazarse",
+      "fase": "desplazamiento",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["hombro_izquierdo", "hombro_derecho", "cadera_izquierda", "cadera_derecha", "vertical"],
+      "metrica": "Ángulo, sin signo, entre la vertical y la línea que une el punto medio de las caderas con el punto medio de los hombros, vista de frente. Se toma el percentil 90 de cada tramo (el valor que se supera solo el 10 % del tiempo).",
+      "instante": "Cada tramo de desplazamiento, sin los primeros y los últimos 0,2 s. momento = cuadro del percentil 90 en el tramo informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose"],
+      "medibilidad": "alta",
+      "medibilidad_motivo": "De frente, la inclinación lateral del tronco es exactamente lo que se ve.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 25], "tolerancia": 5, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 20], "tolerancia": 5, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 20], "tolerancia": 5, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 20], "tolerancia": 5, "peso": "secundario", "prioridad": 9, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "Al moverte, tu cuerpo se fue para el costado.",
+            "como": "Movete con la cabeza en el medio de los pies.",
+            "por_que": "Así no te caés.",
+            "ejercicio_correctivo": "\"El vaso en la cabeza\". Desplazarse de costado con las manos en la cintura, como llevando un vaso de agua en la cabeza sin derramarlo. Un juego de 3 minutos."
+          },
+          "si_bajo": null,
+          "bien": "¡Te moviste derechito!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al desplazarte, el tronco se inclina hacia un costado.",
+            "como": "Mové primero los pies y dejá los hombros encima de la cadera.",
+            "por_que": "Si el tronco se adelanta a los pies, perdés el equilibrio y el rival cambia de dirección con ventaja.",
+            "ejercicio_correctivo": "Deslizamientos cortos a media velocidad con las manos en la cintura, mirando un punto al frente; después lo mismo con los brazos activos. 3 series de 3 idas y vueltas."
+          },
+          "si_bajo": null,
+          "bien": "Bien: tronco derecho al desplazarte."
+        }
+      ],
+      "razonamiento": "Señala el tronco que se tira hacia el lado en vez de mover los pies (criterio de entrenador). El percentil 90 evita que un cuadro suelto decida. Más amplio en premini. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3" }
+    },
+    {
+      "criterio_id": "pies_sin_cruzar",
+      "nombre": "Pies sin cruzarse",
+      "fase": "desplazamiento",
+      "dimension": "motricidad",
+      "unidad": "veces",
+      "puntos": ["tobillo_izquierdo", "tobillo_derecho", "hombro_izquierdo", "hombro_derecho"],
+      "metrica": "Cantidad de veces que un tobillo pasa al otro lado del otro tobillo (por delante o por detrás), en horizontal. Para contar un cruce, el orden de los tobillos se invierte al menos 0,15 anchos de hombros durante al menos 3 cuadros a 30 por segundo. Ante la duda no se cuenta.",
+      "instante": "Todos los tramos de desplazamiento y los cambios de dirección. momento = cuadro del primer cruce, o null si no hubo.",
+      "resumen_repeticiones": "suma",
+      "requiere": ["pose", "pies"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "Cuando los pies pasan muy cerca, los puntos de los tobillos se superponen y el modelo del cuerpo puede confundir izquierdo con derecho. De frente esa confusión es menos común que de costado.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [null, 0], "tolerancia": 0, "peso": "principal", "prioridad": 3, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [null, 0], "tolerancia": 0, "peso": "principal", "prioridad": 1, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 0], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 0], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_alto": {
+            "que": "Cruzaste los pies al moverte.",
+            "como": "Movete como un cangrejo: los pies se acercan, pero nunca se cruzan.",
+            "por_que": "Así no te enredás ni te caés.",
+            "ejercicio_correctivo": "\"Cangrejos\". Desplazarse de costado entre dos conos sin cruzar los pies, primero despacio y después más rápido. Un juego de 3 minutos."
+          },
+          "si_bajo": null,
+          "bien": "¡Pies de cangrejo, sin cruzarse!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al desplazarte, cruzaste un pie por delante o por detrás del otro.",
+            "como": "Paso al costado con el pie de adelante y acercá el otro, sin pasarlo.",
+            "por_que": "Con los pies cruzados quedás sin base y te superan con un cambio de dirección.",
+            "ejercicio_correctivo": "Desplazamiento lateral entre dos conos a media velocidad; subir la velocidad solo cuando no se crucen. 3 series de 3 idas y vueltas."
+          },
+          "si_bajo": null,
+          "bien": "Bien: no cruzaste los pies."
+        }
+      ],
+      "razonamiento": "En la TGMD-3, el deslizamiento es un paso al costado con el pie que va adelante, seguido del otro pie que se desliza [D1]; la prueba no menciona el cruce, y que sea un error es criterio de entrenador. Cruzar los pies es correr de costado, no deslizarse. Principal en todos los grupos. Tolerancia 0 porque es un conteo; la protección contra errores de medición está en la regla de 0,15 anchos de hombros y 3 cuadros.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3" }
+    },
+    {
+      "criterio_id": "pies_separados",
+      "nombre": "Pies sin juntarse",
+      "fase": "desplazamiento",
+      "dimension": "motricidad",
+      "unidad": "veces el ancho de hombros",
+      "puntos": ["tobillo_izquierdo", "tobillo_derecho", "hombro_izquierdo", "hombro_derecho"],
+      "metrica": "Percentil 5 de la distancia horizontal entre los tobillos en cada tramo (el valor que se supera el 95 % del tiempo), dividido por el ancho de hombros de referencia.",
+      "instante": "Cada tramo de desplazamiento, sin los primeros y los últimos 0,2 s. momento = cuadro del percentil 5 en el tramo informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose", "pies", "referencia_parado"],
+      "no_corregir_si": ["pies_sin_cruzar"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "Con los pies juntos los tobillos se superponen y la distancia chica es la menos precisa.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [0.5, null], "tolerancia": 0.1, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [0.6, null], "tolerancia": 0.1, "peso": "principal", "prioridad": 4, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [0.6, null], "tolerancia": 0.1, "peso": "principal", "prioridad": 4, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Al desplazarte, los pies se juntan.",
+            "como": "Acercá el pie de atrás sin que llegue a tocar el otro: siempre un poco separados.",
+            "por_que": "Con los pies juntos perdés la base y tardás en volver a salir.",
+            "ejercicio_correctivo": "Deslizamientos entre dos conos contando en voz alta 'abro, cierro' sin que los pies se toquen, a media velocidad. 3 series de 3 idas y vueltas."
+          },
+          "si_alto": null,
+          "bien": "Bien: los pies no se juntaron."
+        }
+      ],
+      "razonamiento": "Sin criterio en premini, con fuente: en la TGMD-3, que el pie de atrás toque al de adelante no se considera un error del deslizamiento [D1]. Desde mini, juntar los pies hace perder la base (criterio de entrenador). Los pies que se tocan dan un cociente cercano a 0,25 (ancho de un pie frente al de los hombros, aproximado); 0,5 y 0,6 dejan margen. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3; premini sin criterio según [D1]" }
+    },
+    {
+      "criterio_id": "rebote_cadera",
+      "nombre": "Cadera a la misma altura",
+      "fase": "desplazamiento",
+      "dimension": "motricidad",
+      "unidad": "% de la altura de la cadera",
+      "puntos": ["cadera_izquierda", "cadera_derecha", "tobillo_izquierdo", "tobillo_derecho"],
+      "metrica": "En cada tramo, diferencia entre el percentil 95 y el percentil 5 de la altura de la cadera, en % de la altura de pie. Para la altura se usa el tobillo más bajo, así un pie levantado no cuenta como subida.",
+      "instante": "Cada tramo de desplazamiento, sin los primeros y los últimos 0,2 s. momento = cuadro con la cadera más alta del tramo informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose", "pies", "referencia_parado"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "El temblor de los puntos suma 1 o 2 % de ruido, y si el jugador se acerca o se aleja de la cámara la altura cambia sin que se mueva. Se marca estimado si el tamaño del cuerpo cambia más de un 10 % entre tramos.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [null, 8], "tolerancia": 2, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 6], "tolerancia": 2, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 6], "tolerancia": 2, "peso": "secundario", "prioridad": 8, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al desplazarte, la cadera sube y baja en cada paso.",
+            "como": "Deslizá los pies cerca del piso, como si patinaras, con la cabeza siempre a la misma altura.",
+            "por_que": "Si subís y bajás, tardás más en llegar y en cambiar de dirección.",
+            "ejercicio_correctivo": "Desplazamiento lateral con un cono chico apoyado en la cabeza, sin que se caiga, a media velocidad. 3 series de 3 idas y vueltas."
+          },
+          "si_bajo": null,
+          "bien": "Bien: te deslizaste sin rebotar."
+        }
+      ],
+      "razonamiento": "Sin criterio en premini, con fuente: en la TGMD-3 el deslizamiento de los chicos incluye un instante con los dos pies en el aire [D1]; rebotar es parte del gesto a esa edad. Desde mini solo se señala un rebote grande; un pequeño movimiento de rodillas no es error [D2, adultos]. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3; premini sin criterio según [D1]" }
+    },
+    {
+      "criterio_id": "manos_activas",
+      "nombre": "Manos arriba",
+      "fase": "desplazamiento",
+      "dimension": "motricidad",
+      "unidad": "% del tiempo",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "cadera_izquierda", "cadera_derecha"],
+      "metrica": "Porcentaje de los cuadros de todos los tramos en que al menos una muñeca está por encima de la altura del punto medio de las caderas. No se juzga la forma: una mano arriba y otra abajo, o las dos a media altura, cumplen igual.",
+      "instante": "Todos los tramos de desplazamiento juntos. momento = primer cuadro del intervalo más largo con las dos muñecas por debajo de las caderas, o null si está bien.",
+      "resumen_repeticiones": "conjunto",
+      "requiere": ["pose"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "Las muñecas se ven bien de frente, pero 'activas' también quiere decir que se mueven y molestan, y eso no se juzga. Un brazo adelante, bajo y estirado puede verse como colgando.",
+      "grupos": {
+        "premini": { "estado": "propuesto", "objetivo": [50, null], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [70, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [70, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [70, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["premini"],
+          "si_bajo": {
+            "que": "Tus brazos se quedaron colgando.",
+            "como": "Manos arriba y abiertas, como para atrapar mariposas.",
+            "por_que": "Con las manos arriba molestás los pases.",
+            "ejercicio_correctivo": "\"Atrapamariposas\". El entrenador muestra un pañuelo a un costado y el chico se desliza a tocarlo con la mano. Un juego de 3 minutos."
+          },
+          "si_alto": null,
+          "bien": "¡Manos arriba, atrapando mariposas!"
+        },
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Al desplazarte, los brazos quedan abajo, pegados al cuerpo.",
+            "como": "Llevá al menos una mano por encima de la cintura, con la palma abierta, mientras te movés.",
+            "por_que": "Con las manos activas molestás pases y tiros.",
+            "ejercicio_correctivo": "Espejo de a dos: uno se mueve de costado con una pelota y el otro lo sigue tocando con la mano el lado de la pelota. 3 series de 30 segundos."
+          },
+          "si_alto": null,
+          "bien": "Bien: manos activas al desplazarte."
+        }
+      ],
+      "razonamiento": "La posición defensiva se describe con los brazos afuera (glosario de FIBA Europa, solo paráfrasis de un buscador; no la cito como fuente). No se pide una forma concreta de manos porque hay estilos distintos. Más amplio en premini. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.3" }
+    },
+    {
+      "criterio_id": "base_en_cambio",
+      "nombre": "Base abierta al cambiar de dirección",
+      "fase": "cambio_direccion",
+      "dimension": "motricidad",
+      "unidad": "veces el ancho de hombros",
+      "puntos": ["tobillo_izquierdo", "tobillo_derecho", "hombro_izquierdo", "hombro_derecho", "cadera_izquierda", "cadera_derecha"],
+      "metrica": "Distancia horizontal entre los tobillos dividida por el ancho de hombros de referencia, en el instante del cambio (velocidad lateral de la cadera igual a cero).",
+      "instante": "Instante de cada cambio de dirección. momento = ese cuadro, en el cambio informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose", "pies", "referencia_parado", "cambio"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "El instante está bien definido, pero puede coincidir con el pie de atrás acercándose; con 30 cuadros por segundo un cuadro de diferencia cambia el valor.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [0.8, null], "tolerancia": 0.15, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [0.9, null], "tolerancia": 0.15, "peso": "principal", "prioridad": 3, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [0.9, null], "tolerancia": 0.15, "peso": "principal", "prioridad": 3, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Al cambiar de dirección, tenés los pies juntos.",
+            "como": "Frená con el pie de afuera bien abierto y empujá con él hacia el otro lado.",
+            "por_que": "Con el pie de afuera apoyado y abierto, cambiás de dirección más rápido y sin resbalar.",
+            "ejercicio_correctivo": "Dos conos a 2 m: tocar la línea de cada cono con el pie de afuera y empujar para volver. 3 series de 5 cambios."
+          },
+          "si_alto": null,
+          "bien": "Bien: frenaste con la base abierta."
+        }
+      ],
+      "razonamiento": "Frenar con el pie de afuera abierto y empujar con él es enseñanza habitual (criterio de entrenador). Sin criterio en premini: a esa edad frenar con un saltito o con los pies juntos es lo esperable y no hay base para pedir otra cosa. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.4" }
+    },
+    {
+      "criterio_id": "cadera_en_cambio",
+      "nombre": "Bajo al cambiar de dirección",
+      "fase": "cambio_direccion",
+      "dimension": "angulos",
+      "unidad": "puntos de % de la altura de la cadera",
+      "puntos": ["cadera_izquierda", "cadera_derecha", "tobillo_izquierdo", "tobillo_derecho"],
+      "metrica": "Bajada mediana del tramo anterior menos la menor bajada dentro del cambio de dirección, en puntos de % de la altura de pie. Positivo = la cadera subió.",
+      "instante": "Cada cambio de dirección, de su inicio a su fin. momento = cuadro con la cadera más alta del cambio informado.",
+      "resumen_repeticiones": "peor",
+      "requiere": ["pose", "pies", "referencia_parado", "cambio"],
+      "medibilidad": "media",
+      "medibilidad_motivo": "Depende de ubicar bien el cambio y del ruido vertical de los puntos, como rebote_cadera.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [null, 7], "tolerancia": 2, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 5], "tolerancia": 2, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 5], "tolerancia": 2, "peso": "secundario", "prioridad": 6, "error_medicion": null }
+      },
+      "textos": [
+        {
+          "grupos": ["mini", "juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al cambiar de dirección, te parás.",
+            "como": "Frená con las rodillas dobladas y salí bajo hacia el otro lado.",
+            "por_que": "Si te parás para frenar, perdés tiempo en volver a bajar.",
+            "ejercicio_correctivo": "Cambios de dirección por debajo de una cinta sostenida a la altura de la cabeza en posición, entre dos conos a 2 m. 3 series de 5 cambios."
+          },
+          "si_bajo": null,
+          "bien": "Bien: te mantuviste bajo al cambiar de dirección."
+        }
+      ],
+      "razonamiento": "Pararse para frenar es un error frecuente (criterio de entrenador). Sin criterio en premini, como base_en_cambio. Propuesta sin datos publicados.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/defensa.md, 4.4" }
+    }
+  ],
+  "datos_sin_juicio": [
+    { "id": "tiempo_tramo", "nombre": "Tiempo de cada tramo", "unidad": "segundos", "aclaracion": "Depende del esfuerzo y de lo que pida el entrenador. Es la medida de Impulso de esta versión." },
+    { "id": "tiempo_cambio", "nombre": "Tiempo de cada cambio de dirección", "unidad": "segundos", "aclaracion": "Sin base para un rango." },
+    { "id": "velocidad_lateral_max", "nombre": "Velocidad lateral máxima", "unidad": "anchos de hombros por segundo", "aclaracion": "Sin base; más rápido no es mejor si se pierde la posición." },
+    { "id": "cantidad_tramos_cambios", "nombre": "Tramos y cambios de dirección", "unidad": "cantidad", "aclaracion": "Lo decide el ejercicio." },
+    { "id": "dos_pies_en_el_aire", "nombre": "Instantes con los dos pies en el aire", "unidad": "veces", "aclaracion": "Es parte del deslizamiento infantil [D1]; en mayores puede indicar saltitos, pero no hay base para juzgarlo." },
+    { "id": "ancho_min_max", "nombre": "Ancho mínimo y máximo de los pies", "unidad": "veces el ancho de hombros", "aclaracion": "Contexto de ancho_base y pies_separados." },
+    { "id": "cara_hacia_abajo", "nombre": "Cara hacia abajo", "unidad": "% del tiempo", "aclaracion": "Mirar los pies es un error frecuente en chicos, pero falta ver videos antes de proponer un rango. Es la orientación de la cara, no de las pupilas (RF-39)." },
+    { "id": "lado_inicial", "nombre": "Lado por el que empezó", "unidad": "derecha | izquierda", "aclaracion": "Identificación." }
+  ],
+  "observaciones_no_medibles": [
+    "Peso en la parte delantera del pie: de frente el talón no se ve y los puntos del pie no alcanzan para saber si toca el piso.",
+    "Ángulo de rodilla y de cadera, y nariz encima de las puntas de los pies: se ven de costado, no de frente.",
+    "Rodillas que se van hacia adentro: de frente se confunde con la rotación de los pies y de la cadera, y suele leerse como riesgo de lesión. GrowB no diagnostica; el entrenador puede indicar 'rodillas en la dirección de las puntas de los pies' como técnica.",
+    "Empujar con el pie de atrás: sin plataforma de fuerza no se ve.",
+    "Reacción, lectura del rival y anticipación: no hay rival en este ejercicio."
+  ],
+  "fuentes": [
+    { "id": "D1", "cita": "Carballo-Fazanes, Rey, Valentini, Varela-Casal y Abelairas-Gómez (2022). Inter-rater Reliability of the Test of Gross Motor Development – Third Edition (TGMD-3) Following Raters' Agreement on Measurement Criteria. Preprint, Zenodo, doi:10.5281/zenodo.7086171", "poblacion": "25 chicos; la página no indica la edad. Leí completa la tabla 1 con los criterios del deslizamiento de la TGMD-3 y los acuerdos de los evaluadores. No leí el manual de la TGMD-3. No da rangos numéricos", "url": "https://zenodo.org/records/7086171" },
+    { "id": "D2", "cita": "Fujimoto, Uchida, Nagano, Rogers e Isaka (2021). Preparatory Knee Flexion-Extension Movements Enhance Rapid Sidestepping Performance in Collegiate Basketball Players. Frontiers in Sports and Active Living, 3", "poblacion": "15 varones universitarios de 20 años. Extracción automática del artículo. Adultos: no respalda ningún rango; solo justifica no pedir quietud", "url": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2021.670649/full" },
+    { "id": "D3", "cita": "FIBA WABC, nivel 1, Basic defensive footwork", "poblacion": "Enseñanza, sin población. Solo la paráfrasis de un buscador; el sitio no respondió", "url": "https://wabc.fiba.com/?p=386" }
+  ]
+}

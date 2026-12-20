@@ -27,7 +27,9 @@ export async function resultado(ctx) {
   const archivo = await videoDe(id);
   const referencia = Boolean(d.intento.es_referencia);
   const hayPuntos = Boolean(d.puntos?.cuadros.length);
-  const descriptivos = hayPuntos ? leerDatos(d.puntos) : null;
+  // La defensa se filma de frente: los ángulos de costado por cuadro no sirven y no se dibujan.
+  const defensa = d.intento.ejercicio === 'defensa';
+  const descriptivos = hayPuntos ? (d.intento.ejercicio === 'defensa' ? { variables: [], cuadros: [] } : leerDatos(d.puntos)) : null;
   const variables = descriptivos?.variables ?? [];
   const visibles = new Set(visiblesAlAbrir(variables));
   const colores = Object.fromEntries(variables.map((v, i) => [v.id, estiloDe(i).video]));
@@ -141,7 +143,9 @@ export async function resultado(ctx) {
     cambiar(otros, otrosDatos(d.intento.datos_sin_juicio));
     grafico?.poner({ fases: ubicadas, items: marcas, visibles: [...visibles] }, (id) => nombres.get(id) ?? nombreCriterio(id));
     cambiar(fasesCaja, ubicadas.map((f) => h('button', { type: 'button', clase: 'boton chico', onclick: () => visor.ir(f.inicio) }, `${lista.indexOf(f) + 1}. ${nombreFase(f.fase)}`)));
-    cambiar(distinto, diferencias(c));
+    // Lo que cambia por categoría depende del ejercicio: se toma de su ficha.
+    const deFicha = (() => { try { return sesion.motor.fichaDe?.(d.intento.ejercicio ?? 'tiro_libre')?.grupos.find((g) => g.grupo_edad === c?.grupo_edad)?.que_cambia; } catch { return null; } })();
+    cambiar(distinto, diferencias(c && deFicha ? { ...c, diferencias: deFicha } : c));
     const aro = d.intento.aro ?? d.puntos?.aro ?? null;
     textoAro.textContent = nombrarAro(aro);
     visor?.ponerAro(aro);
@@ -186,7 +190,7 @@ export async function resultado(ctx) {
   const deteccion = h('div');
   pintar();
   return {
-    titulo: referencia ? 'Tiro de referencia' : d.intento.ejercicio === 'bandeja' ? 'Así fue la bandeja' : 'Así fue el tiro', subtitulo, volver: { href: '#/', texto: 'Inicio' }, ancha: true,
+    titulo: referencia ? 'Tiro de referencia' : d.intento.ejercicio === 'bandeja' ? 'Así fue la bandeja' : d.intento.ejercicio === 'defensa' ? 'Así fue la defensa' : 'Así fue el tiro', subtitulo, volver: { href: '#/', texto: 'Inicio' }, ancha: true,
     alSalir: () => { visor?.destruir(); grafico?.destruir(); },
     contenido: cambiar(envoltura, botonesVista,
       referencia && aviso('atencion', h('p', null, NO_ES_META)),
@@ -200,16 +204,16 @@ export async function resultado(ctx) {
           h('div', { clase: 'solo-entrenador' }, capas), resumen.elemento,
           h('details', { clase: 'nivel solo-entrenador' }, h('summary', null, icono('diana', 2), h('span', null, 'Fase por fase'), marcasFases),
             h('p', { clase: 'ayuda' }, 'Para el entrenador: cada fase con su tilde, la medición, el rango y la certeza.'), fases.elemento, distinto),
-          h('details', { clase: 'nivel solo-entrenador', ontoggle: () => grafico?.poner({}) }, h('summary', null, icono('curva', 2), h('span', null, 'Datos del tiro, cuadro por cuadro')),
-          h('p', { clase: 'ayuda' }, 'Para mirar en detalle: los ángulos de cada cuadro, cómo cambian durante el tiro y qué se detectó.'),
-          h('section', { clase: 'grupo' }, h('h2', null, icono('mano'), 'Pelota, mirada y mano'),
+          h('details', { clase: 'nivel solo-entrenador', ontoggle: () => grafico?.poner({}) }, h('summary', null, icono('curva', 2), h('span', null, defensa ? 'Datos, cuadro por cuadro' : 'Datos del tiro, cuadro por cuadro')),
+          h('p', { clase: 'ayuda' }, defensa ? 'Para mirar en detalle cada cuadro y qué se detectó.' : 'Para mirar en detalle: los ángulos de cada cuadro, cómo cambian durante el tiro y qué se detectó.'),
+          !defensa && h('section', { clase: 'grupo' }, h('h2', null, icono('mano'), 'Pelota, mirada y mano'),
             h('div', { clase: 'deteccion' }, h('figure', null, visor.lupa, h('figcaption', null, `Mano de tiro${archivo ? ', ampliada' : ''}`)),
               h('dl', { clase: 'datos apilados' }, [['Pelota', textoPelota], ['Mirada', textoMirada], ['Mano', textoMano], ['Aro', textoAro]].map(([t, dd]) => h('div', null, h('dt', null, t), dd))))),
           h('section', { clase: 'grupo' }, h('h2', null, icono('reloj'), 'En este cuadro'), momento,
             h('div', { clase: 'datos-cuadro', role: 'group', 'aria-label': 'Elegí qué ver sobre el video y en el gráfico' }, fichas.slice(0, 6)),
             fichas.length > 6 && h('details', null, h('summary', null, 'Más datos'), h('div', { clase: 'datos-cuadro', role: 'group', 'aria-label': 'Más datos para ver en el gráfico' }, fichas.slice(6))),
             h('p', { clase: 'ayuda' }, `Tocá un dato para mostrarlo u ocultarlo en el video y en el gráfico.${variables.filter((v) => v.unidad !== 'grados').map((v) => ` ${v.nombre}: en ${nombreUnidad(v.unidad)}.`).join('')}`)),
-          h('section', { clase: 'grupo' }, h('h2', null, icono('curva'), 'Durante el tiro'), grafico.elemento,
+          h('section', { clase: 'grupo' }, h('h2', null, icono('curva'), defensa ? 'Durante el ejercicio' : 'Durante el tiro'), grafico.elemento,
             h('p', { clase: 'ayuda' }, 'Tocá el gráfico para ir a ese momento. Los números de arriba son las fases. El cuadrado grande es una medición y la barra rayada, su rango orientativo.'), fasesCaja,
             h('details', null, h('summary', null, 'Ver los datos en una tabla'), grafico.tabla)),
           otros, deteccion), h('div', { clase: 'solo-entrenador' }, notas)))
@@ -241,9 +245,10 @@ function resumenDeteccion({ intento }) {
   // Los análisis anteriores usaban otra cuenta: de esos, solo el nivel.
   const conDetalle = (intento.analisis_fases ?? []).some((f) => f.dimensiones.some((x) => x.criterios.some((c) => c.confianza_detalle)));
   const deSalida = () => { const c = certeza(l.confianza); return `Certeza ${conDetalle ? c.texto : c.nivel}${conDetalle ? `: depende de ${vista ? 'qué tan clara se vio la pelota al salir y de los cuadros por segundo' : 'qué tan bien se vio el brazo y cuánto se estiró. Sube si se ve salir la pelota'}` : ''}.`; };
+  if (intento.ejercicio === 'defensa') return h('section', null, h('h2', null, icono('lupa'), 'Qué detectó la app'), datos([['Condiciones', condiciones(categoria(intento.grupo_edad), 'defensa')]]));
   return h('section', null, h('h2', null, icono('lupa'), 'Qué detectó la app'), datos([
     ['Mano de tiro', intento.mano ? `${intento.mano === 'derecha' ? 'Derecha' : 'Izquierda'}, detectada sola` : 'No se pudo detectar'],
     ['Salida de la pelota', l ? `${segundos(l.segundo)}, ${comoSalida}. ${l.confianza === null || l.confianza === undefined ? '' : deSalida()}` : 'No se pudo ubicar. Los demás datos se muestran igual.'],
-    ['Condiciones', condiciones(categoria(intento.grupo_edad))],
+    ['Condiciones', condiciones(categoria(intento.grupo_edad), intento.ejercicio ?? 'tiro_libre')],
   ]));
 }

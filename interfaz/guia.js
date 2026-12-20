@@ -10,6 +10,7 @@ export function condiciones(c, ejercicio = 'tiro_libre') {
   const pelota = c?.pelota?.texto ?? c?.pelota;
   const propias = typeof pelota === 'string' && c.aro_m ? `pelota ${pelota.replace(/^N/, 'n')} y aro a ${numero(c.aro_m)} m`
     : ['U9', 'U11'].includes(c?.cab) ? 'pelota n.º 5 y aro a 2,60 m' : 'la pelota y el aro de su categoría';
+  if (ejercicio === 'defensa') return `Se asume el ejercicio de posición y desplazamiento, sin pelota.`;
   return ejercicio === 'bandeja' ? `Se asume una bandeja con ${propias}.` : `Se asume tiro desde la línea de tiro libre, con ${propias}.`;
 }
 
@@ -21,6 +22,14 @@ const PASOS = [
   ['Ayuda', 'Buena luz, nadie por delante y 60 cuadros por segundo, si el celular lo permite.'],
 ];
 
+const PASOS_DEFENSA = [
+  ['Ubicación', 'De frente al jugador, centrado, con el celular quieto y horizontal, sin zoom y sin seguirlo.'],
+  ['Cámara', 'A unos 4,5 m del jugador (entre 4 y 5) y a la altura de la cintura de un adulto, cerca de 1 m.'],
+  ['El ejercicio', 'Sin pelota. Parado un segundo, baja a la posición y se queda dos segundos, se desliza de costado de una punta de la línea de tiro libre a la otra: ida, vuelta e ida. Termina en posición. En premini alcanza con ida y vuelta.'],
+  ['Tiene que verse', 'Todo el cuerpo, con los pies, de punta a punta del recorrido. Que se mueva sobre la línea, sin acercarse ni alejarse de la cámara.'],
+  ['Ayuda', 'Si no hay línea, dos conos a unos 3,5 m. Buena luz y nadie por delante.'],
+];
+
 const PASOS_BANDEJA = [
   ['Ubicación', 'De costado, del lado de la mano que lanza, mirando de frente el recorrido. Celular quieto y horizontal, sin zoom y sin seguir al jugador.'],
   ['Cámara', 'A unos 6 m del recorrido (entre 5 y 8) y a 1,2 a 1,5 m de altura.'],
@@ -29,6 +38,6 @@ const PASOS_BANDEJA = [
   ['Ayuda', 'Buena luz, nadie debajo del aro ni en el camino, y 60 cuadros por segundo, si el celular lo permite.'],
 ];
 
-export const guiaFilmacion = (ejercicio = 'tiro_libre') => h('div', { clase: 'guia' }, ejercicio !== 'bandeja' && planoFilmacion(),
-  ejercicio !== 'bandeja' && h('p', { clase: 'ayuda' }, 'Vista desde arriba: el celular, en amarillo, va al costado del jugador, del lado de la mano que tira. Si es zurdo, va del otro lado.'),
-  h('dl', { clase: 'datos' }, (ejercicio === 'bandeja' ? PASOS_BANDEJA : PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));
+export const guiaFilmacion = (ejercicio = 'tiro_libre') => h('div', { clase: 'guia' }, ejercicio === 'tiro_libre' && planoFilmacion(),
+  ejercicio === 'tiro_libre' && h('p', { clase: 'ayuda' }, 'Vista desde arriba: el celular, en amarillo, va al costado del jugador, del lado de la mano que tira. Si es zurdo, va del otro lado.'),
+  h('dl', { clase: 'datos' }, ({ bandeja: PASOS_BANDEJA, defensa: PASOS_DEFENSA }[ejercicio] ?? PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));

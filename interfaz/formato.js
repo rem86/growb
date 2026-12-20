@@ -24,13 +24,22 @@ function torso(v) {
   if (a < 1.05) return 'lo mismo que su torso';
   return `${numero(Math.round(a * 10) / 10, 1)} veces su torso`;
 }
+// Unidades de la defensa, dichas en palabras comunes.
+const PALABRAS = {
+  '% de la altura de la cadera': '% más baja que de pie',
+  'puntos de % de la altura de la cadera': '% de su altura de pie',
+  'veces el ancho de hombros': 'veces el ancho de sus hombros',
+  'anchos de hombros por segundo': 'veces el ancho de sus hombros por segundo',
+};
+const enPalabras = (unidad) => PALABRAS[unidad] ?? unidad;
 export const usaTorso = (unidad) => TRONCO.test(unidad ?? '');
 export function nombreUnidad(unidad) {
   const m = TRONCO.exec(unidad ?? '');
-  return m ? `torsos${m[1] ? ` ${m[1]}` : ''} (1 = de los hombros a la cadera)` : unidad;
+  return m ? `torsos${m[1] ? ` ${m[1]}` : ''} (1 = de los hombros a la cadera)` : enPalabras(unidad);
 }
 
 export function conUnidad(valor, unidad, criterioId = null) {
+  unidad = enPalabras(unidad);
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return 'sin dato';
   if (unidad === 'grados') return `${numero(valor, 0)}°`;
   if (PIE.test(unidad ?? '')) return valor >= 1 ? 'pie contrario a la mano' : 'mismo lado que la mano';
@@ -48,6 +57,7 @@ export const conSigno = (valor, unidad) => `${valor > 0 ? '+' : ''}${conUnidad(v
 
 // Un extremo null significa "sin límite de ese lado" (D-09).
 export function objetivo(rango, unidad, criterioId = null) {
+  unidad = enPalabras(unidad);
   if (!Array.isArray(rango)) return 'sin rango';
   const [desde, hasta] = rango;
   const hayDesde = typeof desde === 'number';
@@ -112,8 +122,9 @@ export function segundos(valor) {
 }
 
 const FASES = { preparacion: 'Preparación', carga: 'Carga', elevacion: 'Elevación', liberacion: 'Liberación', seguimiento: 'Seguimiento',
-  aproximacion: 'Aproximación', pasos: 'Recogida y pasos', despegue: 'Despegue', elevacion_suelta: 'Elevación y suelta', caida: 'Caída' };
-export const nombreEjercicio = (id) => (id === 'bandeja' ? 'Bandeja' : 'Tiro libre');
+  aproximacion: 'Aproximación', pasos: 'Recogida y pasos', despegue: 'Despegue', elevacion_suelta: 'Elevación y suelta', caida: 'Caída',
+  parado: 'Parado', posicion: 'Posición', desplazamiento: 'Desplazamiento', cambio_direccion: 'Cambio de dirección' };
+export const nombreEjercicio = (id) => ({ bandeja: 'Bandeja', defensa: 'Defensa' }[id] ?? 'Tiro libre');
 const DIMENSION = { angulos: 'Ángulos', fuerza: 'Fuerza', motricidad: 'Motricidad' };
 export const nombreDimension = (d) => DIMENSION[d] ?? String(d);
 const ESTADO = { bien: 'Muy bien', a_mejorar: 'Para mejorar', sin_dato: 'Sin dato', sin_criterio: 'Sin criterio', no_aplica: 'No se evalúa en esta fase' };

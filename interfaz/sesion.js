@@ -16,7 +16,7 @@ export const categorias = () => sesion.motor.categorias(new Date().getFullYear()
 export const categoria = (id) => categorias().find((c) => c.grupo_edad === id) ?? null;
 
 export function nombreCriterio(id) {
-  for (const ejercicio of ['tiro_libre', 'bandeja']) { try { return sesion.motor.describirCriterio(id, undefined, ejercicio).nombre; } catch { /* el otro */ } }
+  for (const ejercicio of ['tiro_libre', 'bandeja', 'defensa']) { try { return sesion.motor.describirCriterio(id, undefined, ejercicio).nombre; } catch { /* el otro */ } }
   return id.replaceAll('_', ' ');
 }
 

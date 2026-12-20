@@ -9,6 +9,8 @@ import { MEDIBLES_BANDEJA } from './bandeja.js';
 import { MEDIBLES_DEFENSA } from './defensa.js';
 import { mediana, redondear } from './geometria.js';
 import { crearSeguidor, zonaDeLejano } from './jugador.js';
+import { leerPartido } from './partido_lectura.js';
+import { buscarJugadas } from './partido.js';
 import { detectarMano, direccion, liberacionDe } from './liberacion.js';
 import { completarManos, elegirMano, zonaDeMano } from './manos.js';
 import { MEDIBLES } from './metricas.js';
@@ -62,6 +64,13 @@ export const describirCriterio = (criterioId, mano, ejercicio = 'tiro_libre') =>
 // opciones: {grupo_edad, ejercicio}. Sin ejercicio, tiro libre (los análisis guardados antes de la bandeja).
 export const evaluar = (puntosVideo, opciones = {}) => (opciones.ejercicio === 'bandeja' ? evaluarBandejaCon(deBandeja(), puntosVideo, opciones) : opciones.ejercicio === 'defensa' ? evaluarDefensaCon(deDefensa(), puntosVideo, opciones) : evaluarCon(cargados(), puntosVideo, opciones));
 export const fichaDe = (ejercicio) => deEjercicio(ejercicio);
+
+// Modo partido (D-27): encuentra las jugadas de todos los jugadores. No evalúa la técnica.
+export async function analizarPartido(archivo, { grupo_edad, alAvanzar = () => {}, senal } = {}) {
+  revisarArchivo(archivo);
+  const lectura = await leerPartido(archivo, { alAvanzar, senal });
+  return { duracion: lectura.duracion, ...buscarJugadas(lectura, { grupo_edad }) };
+}
 export const datosPorCuadro = (puntosVideo) => calcularDatos(puntosVideo);
 export function detectarLiberacion(puntosVideo) {
   revisarPuntos(puntosVideo);

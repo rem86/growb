@@ -22,6 +22,15 @@ const PASOS = [
   ['Ayuda', 'Buena luz, nadie por delante y 60 cuadros por segundo, si el celular lo permite.'],
 ];
 
+// Modo partido (D-27): se filma a mano; lo que más ayuda es que entre el aro y no hacer zoom.
+const PASOS_PARTIDO = [
+  ['Ubicación', 'Desde la tribuna o un costado de la cancha, lo más alto que puedas, con el celular horizontal.'],
+  ['Cámara', 'En la mano está bien: seguí la jugada con movimientos suaves y sin zoom.'],
+  ['Tiene que verse', 'El aro y los jugadores enteros, con los pies, cuando hay un tiro o una bandeja.'],
+  ['Duración', 'Mejor de a partes (un cuarto o unos minutos): un partido entero tarda mucho en analizarse en el celular.'],
+  ['Autorización', 'Aparecen chicos de los dos equipos: hace falta la autorización de un adulto responsable por cada uno.'],
+];
+
 const PASOS_DEFENSA = [
   ['Ubicación', 'De frente al jugador, centrado, con el celular quieto y horizontal, sin zoom y sin seguirlo.'],
   ['Cámara', 'A unos 4,5 m del jugador (entre 4 y 5) y a la altura de la cintura de un adulto, cerca de 1 m.'],
@@ -40,4 +49,4 @@ const PASOS_BANDEJA = [
 
 export const guiaFilmacion = (ejercicio = 'tiro_libre') => h('div', { clase: 'guia' }, ejercicio === 'tiro_libre' && planoFilmacion(),
   ejercicio === 'tiro_libre' && h('p', { clase: 'ayuda' }, 'Vista desde arriba: el celular, en amarillo, va al costado del jugador, del lado de la mano que tira. Si es zurdo, va del otro lado.'),
-  h('dl', { clase: 'datos' }, ({ bandeja: PASOS_BANDEJA, defensa: PASOS_DEFENSA }[ejercicio] ?? PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));
+  h('dl', { clase: 'datos' }, ({ bandeja: PASOS_BANDEJA, defensa: PASOS_DEFENSA, partido: PASOS_PARTIDO }[ejercicio] ?? PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));

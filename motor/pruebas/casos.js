@@ -21,6 +21,8 @@ import * as motor from '../index.js';
 import { crearTiro, SALIDA } from './sintetico.js';
 import { crearBandeja } from './sintetico_bandeja.js';
 import { crearDefensa } from './sintetico_defensa.js';
+import { crearPartido } from './sintetico_partido.js';
+import { buscarJugadas } from '../partido.js';
 import { eventosDefensa, MEDIBLES_DEFENSA } from '../defensa.js';
 import { eventosBandeja, MEDIBLES_BANDEJA } from '../bandeja.js';
 import { evaluarBandejaCon, evaluarDefensaCon } from '../evaluacion.js';
@@ -976,6 +978,26 @@ export function listarPruebas(criterios) {
     const v = crearDefensa({ velocidad: 0 });
     const r = evaluarDefensaCon(fichaDefensa(), v, { grupo_edad: 'mini' });
     igual(r.avisos.some((a) => a.codigo === 'defensa_no_ubicada'), true);
+  });
+  // ---- Modo partido (docs/ejercicios/partido.md, D-27) ----
+  prueba('partido: un tiro se lista como tiro, del color del tirador', () => {
+    const r = buscarJugadas(crearPartido(), { grupo_edad: 'mini' });
+    const tiros = r.jugadas.filter((j) => j.tipo === 'tiro');
+    igual(tiros.length, 1); cerca(tiros[0].momento_clave_s, 2.1, 0.2, 'suelta');
+    igual(tiros[0].equipo.nombre, 'camiseta azul'); igual(r.equipos.length, 2);
+  });
+  prueba('partido: con los demás quietos es tiro libre', () => {
+    const r = buscarJugadas(crearPartido({ libre: true }), { grupo_edad: 'mini' });
+    igual(r.jugadas.map((j) => j.tipo), ['tiro_libre']);
+  });
+  prueba('partido: un pase no se lista como tiro', () => {
+    const r = buscarJugadas(crearPartido({ pase: true }), { grupo_edad: 'mini' });
+    igual(r.jugadas.some((j) => j.tipo === 'tiro' || j.tipo === 'tiro_libre'), false);
+  });
+  prueba('partido: un rival cerca y de frente al que tiene la pelota es un momento de defensa, aparte', () => {
+    const r = buscarJugadas(crearPartido(), { grupo_edad: 'mini' });
+    const d = r.jugadas.find((j) => j.tipo === 'defensa_balon');
+    igual(d.seccion, 'defensa'); igual(d.equipo.nombre, 'camiseta naranja'); igual(d.equipo_rival.nombre, 'camiseta azul');
   });
   prueba('fase con solo secundarios: tilde en la bandeja, sin dato en el tiro libre', () => {
     const l = [{ peso: 'secundario', estado: 'bien', estimado: false }];

@@ -16,17 +16,20 @@ const TEXTOS_PREPARACION = {
 };
 
 export async function inicio(ctx) {
-  const [intentos, aceptado, ultima] = await Promise.all([base.listarIntentos(), base.leerAjuste('uso_autorizado'), base.leerAjuste('ultima_exportacion')]);
+  const [intentos, aceptado, ultima, partidos] = await Promise.all([base.listarIntentos(), base.leerAjuste('uso_autorizado'), base.leerAjuste('ultima_exportacion'), base.listarPartidos().catch(() => [])]);
   const previa = sesion.pedido?.referencia ? null : sesion.pedido?.grupo_edad ?? null; // solo si se canceló o falló el análisis
 
   const distinto = h('div', { role: 'status' }, diferencias(categoria(previa)));
   // El ejercicio se elige con un botón, como la categoría (D-24). La demostración solo tiene tiro libre.
-  const ejercicios = sesion.motor.EJERCICIOS ?? null;
+  // Partido (D-27): cuarto botón, si el motor sabe analizarlo.
+  const ejercicios = sesion.motor.EJERCICIOS ? [...sesion.motor.EJERCICIOS, ...(typeof sesion.motor.analizarPartido === 'function' ? [{ id: 'partido', nombre: 'Partido' }] : [])] : null;
+  const textoUso = h('span', null, 'Voy a usar solo videos autorizados por un adulto responsable.');
+  const usoPara = (id) => { textoUso.textContent = id === 'partido' ? 'Voy a usar solo videos autorizados por un adulto responsable de cada chico que aparece.' : 'Voy a usar solo videos autorizados por un adulto responsable.'; };
   const guia = h('div', null, guiaFilmacion(sesion.pedido?.ejercicio ?? 'tiro_libre'));
   const ejercicio = ejercicios && opciones({
     titulo: '¿Qué ejercicio?', nombre: 'ejercicio', clase: 'opciones-ejercicio', elegido: sesion.pedido?.referencia ? null : sesion.pedido?.ejercicio ?? null,
-    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: { bandeja: 'Llegando al aro, con los dos pasos', defensa: 'Posición y desplazamiento, sin pelota' }[e.id] ?? 'Desde la línea, quieto' })),
-    alElegir: (id) => cambiar(guia, guiaFilmacion(id)),
+    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: { bandeja: 'Llegando al aro, con los dos pasos', defensa: 'Posición y desplazamiento, sin pelota', partido: 'Encuentra las jugadas solo' }[e.id] ?? 'Desde la línea, quieto' })),
+    alElegir: (id) => { cambiar(guia, guiaFilmacion(id)); usoPara(id); },
   });
   const grupo = opciones({
     titulo: '¿En qué categoría juega?', ayuda: 'Si el video es de un año anterior, elegí la categoría que tenía entonces.', nombre: 'categoria', clase: 'opciones-categoria', elegido: previa,
@@ -46,12 +49,15 @@ export async function inicio(ctx) {
     const hayUso = aceptado || casilla.checked;
     const hayEjercicio = !ejercicio || ejercicio.valor() !== null;
     grupo.mostrarError(hayGrupo ? null : 'Primero elegí la categoría: así miramos el tiro con los criterios de su edad.');
-    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre, bandeja o defensa.');
+    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre, bandeja, defensa o partido.');
     errorUso.hidden = hayUso;
     if (!hayGrupo) grupo.enfocar(); else if (!hayEjercicio) ejercicio.enfocar(); else if (!hayUso) casilla.focus();
     return hayGrupo && hayEjercicio && hayUso;
   };
-  const elegir = (archivo) => { sesion.pedido = { grupo_edad: grupo.valor(), ejercicio: ejercicio?.valor() ?? 'tiro_libre', archivo }; ctx.ir('#/analisis'); };
+  const elegir = (archivo) => {
+    if (ejercicio?.valor() === 'partido') { sesion.pedido = { modo: 'partido', grupo_edad: grupo.valor(), archivo }; ctx.ir('#/partido'); return; }
+    sesion.pedido = { grupo_edad: grupo.valor(), ejercicio: ejercicio?.valor() ?? 'tiro_libre', archivo }; ctx.ir('#/analisis');
+  };
 
   // ---- Referencia propia (RF-48): un adulto, con el mismo motor ----
   const mayores = categoria('mayores');
@@ -109,10 +115,13 @@ export async function inicio(ctx) {
     alSalir: () => { preparacion.alCambiar = null; },
     contenido: [
       h('section', { clase: 'entrada' }, grupo.elemento, distinto, ejercicio?.elemento,
-        !aceptado && h('div', null, h('label', { clase: 'casilla', for: idUso }, casilla, h('span', null, 'Voy a usar solo videos autorizados por un adulto responsable.')), errorUso),
+        !aceptado && h('div', null, h('label', { clase: 'casilla', for: idUso }, casilla, textoUso), errorUso),
         selectorVideo({ alElegir: elegir, conCamara: true, permitir }),
         h('p', { clase: 'ayuda' }, 'El video se analiza y se guarda solo en este dispositivo. Nunca se envía a internet.'), conexion,
         h('details', null, h('summary', null, icono('celular', 2), 'Cómo filmar'), guia)),
+      partidos.length > 0 && h('section', null, h('h2', null, icono('reloj'), 'Partidos'),
+        h('ul', { clase: 'historial' }, partidos.map((pa) => h('li', null, h('a', { href: `#/partido/${pa.id}`, clase: 'ficha' },
+          h('strong', null, fechaYHora(pa.fecha)), h('span', null, `Partido. ${nombreCategoria(categoria(pa.grupo_edad))}. ${pa.jugadas.filter((j) => j.seccion === 'principal').length} jugadas`)))))),
       h('section', null, h('h2', null, icono('reloj'), 'Historial'),
         propios.length ? h('ul', { clase: 'historial' }, propios.map((i) => h('li', null, h('a', { href: `#/intento/${i.id}`, clase: 'ficha' },
           h('strong', null, i.apodo || fechaYHora(i.fecha)), h('span', null, [i.apodo && fechaYHora(i.fecha), nombreEjercicio(i.ejercicio), nombreCategoria(categoria(i.grupo_edad)), categoriaOriginal(i) && `categoría cambiada (se analizó como ${nombreCategoria(categoria(categoriaOriginal(i)))})`].filter(Boolean).join('. '))))))

@@ -2,7 +2,8 @@
 // nunca se exporta ni se envía.
 import { COLECCIONES, planificarImportacion } from './intercambio.js';
 
-const ALMACENES = { intentos: 'id', puntos: 'intento_id', correcciones: ['intento_id', 'criterio_id'], mediciones: ['intento_id', 'criterio_id'], ajustes: 'clave', videos: 'intento_id' };
+// partidos (D-27): la lista de jugadas de cada partido; su video va en videos, con la misma clave.
+const ALMACENES = { intentos: 'id', puntos: 'intento_id', correcciones: ['intento_id', 'criterio_id'], mediciones: ['intento_id', 'criterio_id'], ajustes: 'clave', videos: 'intento_id', partidos: 'id' };
 const RESULTADO = ['correcciones', 'mediciones'];
 
 let nombreBase = 'growb';
@@ -17,10 +18,10 @@ export function nuevoId() {
 
 function abrir() {
   conexion ??= new Promise((ok, mal) => {
-    const p = indexedDB.open(nombreBase, 3);
+    const p = indexedDB.open(nombreBase, 4);
     p.onupgradeneeded = (e) => {
       // La versión 1 guardaba jugadores y validaciones, que ya no existen: se borra entera.
-      // De la 2 a la 3 solo se agrega el almacén de videos.
+      // De la 2 a la 3 solo se agrega el almacén de videos; de la 3 a la 4, el de partidos.
       if (e.oldVersion < 2) for (const viejo of [...p.result.objectStoreNames]) p.result.deleteObjectStore(viejo);
       for (const [nombre, keyPath] of Object.entries(ALMACENES)) if (!p.result.objectStoreNames.contains(nombre)) p.result.createObjectStore(nombre, { keyPath });
     };
@@ -105,6 +106,14 @@ export const guardarApodo = (id, apodo) => transaccion(['intentos'], 'readwrite'
   const intento = await pedir(a('intentos').get(id));
   if (intento) await pedir(a('intentos').put({ ...intento, apodo: apodo || null }));
 });
+
+// ---- Partidos (D-27) ----
+
+export const listarPartidos = () => transaccion(['partidos'], 'readonly', async (a) =>
+  (await pedir(a('partidos').getAll())).sort((x, y) => y.fecha.localeCompare(x.fecha)));
+export const obtenerPartido = (id) => transaccion(['partidos'], 'readonly', (a) => pedir(a('partidos').get(id)));
+export const guardarPartido = (partido) => transaccion(['partidos'], 'readwrite', (a) => pedir(a('partidos').put(partido)));
+export const borrarPartido = (id) => transaccion(['partidos', 'videos'], 'readwrite', (a) => Promise.all([pedir(a('partidos').delete(id)), pedir(a('videos').delete(id))]));
 
 // ---- Borrado ----
 

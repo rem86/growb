@@ -21,7 +21,8 @@ import * as motor from '../index.js';
 import { crearTiro, SALIDA } from './sintetico.js';
 import { crearBandeja } from './sintetico_bandeja.js';
 import { crearDefensa } from './sintetico_defensa.js';
-import { crearPartido } from './sintetico_partido.js';
+import { crearPartido, crearJuego } from './sintetico_partido.js';
+import { analizarJuego } from '../juego.js';
 import { buscarJugadas } from '../partido.js';
 import { eventosDefensa, MEDIBLES_DEFENSA } from '../defensa.js';
 import { eventosBandeja, MEDIBLES_BANDEJA } from '../bandeja.js';
@@ -979,6 +980,34 @@ export function listarPruebas(criterios) {
     const r = evaluarDefensaCon(fichaDefensa(), v, { grupo_edad: 'mini' });
     igual(r.avisos.some((a) => a.codigo === 'defensa_no_ubicada'), true);
   });
+  // ---- Análisis de juego (docs/ejercicios/analisis_juego.md, D-28) ----
+  const fichaJuego = JSON.parse(textoJuego ?? globalThis.readFile('web/motor/analisis_juego.json'));
+  const juego = (op, grupo_edad = 'mini') => analizarJuego(crearJuego(op), { grupo_edad, ficha: fichaJuego });
+  const obs = (r, id, color) => r.observaciones.find((o) => o.observacion_id === id && o.equipo.nombre === `camiseta ${color}`);
+  prueba('juego: con todos marcados y presión, solo se describe', () => {
+    const r = juego({});
+    igual(obs(r, 'marca', 'naranja').estado, 'descriptiva'); igual(obs(r, 'presion_balon', 'naranja').medicion.categoria, 'la_mayor_parte');
+    igual(obs(r, 'ocupacion_ataque', 'azul').estado, 'descriptiva');
+  });
+  prueba('juego: un atacante sin nadie cerca es para mirar en mini, y solo descriptivo en mayores', () => {
+    igual(obs(juego({ sueltos: 1 }), 'marca', 'naranja').estado, 'para_mirar');
+    igual(obs(juego({ sueltos: 1 }, 'mayores'), 'marca', 'naranja').estado, 'descriptiva');
+  });
+  prueba('juego: compañeros todos de un lado y sin presión al balón', () => {
+    igual(obs(juego({ juntos: true }), 'ocupacion_ataque', 'azul').estado, 'para_mirar');
+    igual(obs(juego({ presion: false }), 'presion_balon', 'naranja').estado, 'para_mirar');
+  });
+  prueba('juego: vuelta en defensa después de perder la pelota', () => {
+    const malo = obs(juego({ cambio: true, delante: 0 }), 'transicion_defensiva', 'azul');
+    igual(malo.estado, 'para_mirar'); igual(malo.medicion.valor, 0);
+    igual(obs(juego({ cambio: true, delante: 2 }), 'transicion_defensiva', 'azul').estado, 'descriptiva');
+    igual(obs(juego({ cambio: true, delante: 0 }, 'premini'), 'transicion_defensiva', 'azul').codigo_no_evaluable, 'sin_criterio');
+  });
+  prueba('juego: con menos de 3 por color no se analiza el equipo', () => {
+    const r = analizarJuego(crearPartido({ libre: true }), { grupo_edad: 'mini', ficha: fichaJuego });
+    igual(r.observaciones.every((o) => o.estado === 'no_evaluable'), true);
+  });
+
   // ---- Modo partido (docs/ejercicios/partido.md, D-27) ----
   prueba('partido: un tiro se lista como tiro, del color del tirador', () => {
     const r = buscarJugadas(crearPartido(), { grupo_edad: 'mini' });
@@ -1014,6 +1043,8 @@ const readFileBandeja = () => textoBandeja ?? globalThis.readFile('web/motor/ban
 let textoDefensa = null;
 export const usarDefensa = (texto) => { textoDefensa = texto; };
 const readFileDefensa = () => textoDefensa ?? globalThis.readFile('web/motor/defensa.json');
+let textoJuego = null;
+export const usarJuego = (texto) => { textoJuego = texto; };
 
 // informar({nombre, error}) por cada prueba → {pasaron, fallaron}
 export async function ejecutarPruebas(criterios, informar) {

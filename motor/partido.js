@@ -54,7 +54,7 @@ export const PARTIDO = {
 const vis = (p) => p && p.visibilidad >= 0.5;
 const medio = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const deltaE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const deltaE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // Puntos en píxeles cuadrados (la imagen no es cuadrada): x por ancho, y por alto, todo dividido por el alto.
 function preparar(lectura) {
@@ -221,7 +221,7 @@ export function agruparEquipos(colores) {
   if (separacion < PARTIDO.equipos_delta) return null;
   return { centros: [a, b], separacion };
 }
-function equipoDe(equipos, color) {
+export function equipoDe(equipos, color) {
   if (!equipos || !color) return null;
   const [da, db] = equipos.centros.map((c) => deltaE(c, color));
   const id = da <= db ? 0 : 1;
@@ -493,15 +493,27 @@ export function seguirPartido(lectura) {
 }
 
 // lectura: salida de leerPartido. → {jugadas, equipos, avisos, tramos_sin_vista}
-export function buscarJugadas(lectura, { grupo_edad = 'mayores' } = {}) {
-  const { cuadros, dt } = seguirPartido(lectura);
-  const base = cuadros;
-  // Un color por persona seguida (mediana), para que un brazo o la luz de un cuadro no armen un equipo.
+// Los dos equipos del video, por el color de torso de cada persona seguida. → {centros, separacion} o null
+export function equiposDeCuadros(cuadros) {
   const porPista = new Map();
   // Se descartan los colores parecidos al piso de ese cuadro (jugador agachado: el torso tapa poco).
   for (const c of cuadros) for (const p of c.personas) if (p.pista && p.color && p.alto >= 0.08 && !(c.piso && deltaE(p.color, c.piso) < PARTIDO.piso_delta)) { if (!porPista.has(p.pista)) porPista.set(p.pista, []); porPista.get(p.pista).push(p.color); }
   const colores = [...porPista.values()].filter((l) => l.length >= 3).flatMap((l) => { const m = [0, 1, 2].map((n) => mediana(l.map((c) => c[n]))); return Array(Math.min(l.length, 20)).fill(m); });
-  const equipos = agruparEquipos(colores);
+  return agruparEquipos(colores);
+}
+
+// ¿q está de frente a A? La nariz de q del lado de A respecto del medio de sus orejas.
+export function deFrente(q, A) {
+  if (!q.pts || !A.cadera || !q.cadera) return false;
+  const orejas = medio(q.pts[7], q.pts[8]);
+  return Math.sign(q.pts[0].x - orejas.x) === Math.sign(A.cadera.x - q.cadera.x);
+}
+
+export function buscarJugadas(lectura, { grupo_edad = 'mayores' } = {}) {
+  const { cuadros, dt } = seguirPartido(lectura);
+  const base = cuadros;
+  // Un color por persona seguida (mediana), para que un brazo o la luz de un cuadro no armen un equipo.
+  const equipos = equiposDeCuadros(cuadros);
   const colorPista = (pista, desde, hasta, cuadros = base) => {
     const cs = [];
     for (let k = Math.max(0, desde); k <= Math.min(cuadros.length - 1, hasta); k += 1) { const p = enCuadro(cuadros[k], pista); if (p?.color) cs.push(p.color); }
@@ -608,8 +620,7 @@ export function buscarJugadas(lectura, { grupo_edad = 'mayores' } = {}) {
           const d = Math.abs(q.cadera.x - A.cadera.x) / ((q.tronco + A.tronco) / 2);
           if (d < PARTIDO.defensa_min || d > PARTIDO.defensa_max) continue;
           // De frente: la nariz de B del lado de A respecto del medio de sus orejas.
-          const orejas = medio(q.pts[7], q.pts[8]);
-          if (Math.sign(q.pts[0].x - orejas.x) !== Math.sign(A.cadera.x - q.cadera.x)) continue;
+          if (!deFrente(q, A)) continue;
           B = q; break;
         }
       }

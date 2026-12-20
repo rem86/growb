@@ -31,6 +31,16 @@ const PASOS_PARTIDO = [
   ['Autorización', 'Aparecen chicos de los dos equipos: hace falta la autorización de un adulto responsable por cada uno.'],
 ];
 
+// Análisis de juego (D-28, ficha analisis_juego, como_filmar): lo que importa es ver a todos.
+const PASOS_JUEGO = [
+  ['Ubicación', 'Desde el costado de la cancha, a la altura de la mitad. Si podés, desde la tribuna, unos escalones arriba.'],
+  ['Imagen', 'Celular horizontal y la imagen abierta: que entre media cancha entera, con todos los que atacan y defienden. Es más importante ver a todos que verlos grandes. Sin zoom.'],
+  ['Cámara', 'Seguí el juego, no solo la pelota. Cuando cambia la posesión, girá despacio hacia el otro lado y no cortes.'],
+  ['Duración', 'Hasta 30 segundos. Empezá un poco antes de la jugada que querés ver.'],
+  ['Evitá', 'Filmar desde atrás del aro o contra una ventana: sin colores no hay equipos.'],
+  ['Autorización', 'Aparecen chicos de los dos equipos: hace falta la autorización de un adulto responsable por cada uno.'],
+];
+
 const PASOS_DEFENSA = [
   ['Ubicación', 'De frente al jugador, centrado, con el celular quieto y horizontal, sin zoom y sin seguirlo.'],
   ['Cámara', 'A unos 4,5 m del jugador (entre 4 y 5) y a la altura de la cintura de un adulto, cerca de 1 m.'],
@@ -49,4 +59,4 @@ const PASOS_BANDEJA = [
 
 export const guiaFilmacion = (ejercicio = 'tiro_libre') => h('div', { clase: 'guia' }, ejercicio === 'tiro_libre' && planoFilmacion(),
   ejercicio === 'tiro_libre' && h('p', { clase: 'ayuda' }, 'Vista desde arriba: el celular, en amarillo, va al costado del jugador, del lado de la mano que tira. Si es zurdo, va del otro lado.'),
-  h('dl', { clase: 'datos' }, ({ bandeja: PASOS_BANDEJA, defensa: PASOS_DEFENSA, partido: PASOS_PARTIDO }[ejercicio] ?? PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));
+  h('dl', { clase: 'datos' }, ({ bandeja: PASOS_BANDEJA, defensa: PASOS_DEFENSA, partido: PASOS_PARTIDO, juego: PASOS_JUEGO }[ejercicio] ?? PASOS).map(([t, d]) => h('div', null, h('dt', null, t), h('dd', null, d)))));

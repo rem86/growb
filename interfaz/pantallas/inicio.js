@@ -22,13 +22,13 @@ export async function inicio(ctx) {
   const distinto = h('div', { role: 'status' }, diferencias(categoria(previa)));
   // El ejercicio se elige con un botón, como la categoría (D-24). La demostración solo tiene tiro libre.
   // Partido (D-27): cuarto botón, si el motor sabe analizarlo.
-  const ejercicios = sesion.motor.EJERCICIOS ? [...sesion.motor.EJERCICIOS, ...(typeof sesion.motor.analizarPartido === 'function' ? [{ id: 'partido', nombre: 'Partido' }] : [])] : null;
+  const ejercicios = sesion.motor.EJERCICIOS ? [...sesion.motor.EJERCICIOS, ...(typeof sesion.motor.analizarPartido === 'function' ? [{ id: 'partido', nombre: 'Partido' }] : []), ...(typeof sesion.motor.analizarJuegoVideo === 'function' ? [{ id: 'juego', nombre: 'Análisis de juego' }] : [])] : null;
   const textoUso = h('span', null, 'Voy a usar solo videos autorizados por un adulto responsable.');
-  const usoPara = (id) => { textoUso.textContent = id === 'partido' ? 'Voy a usar solo videos autorizados por un adulto responsable de cada chico que aparece.' : 'Voy a usar solo videos autorizados por un adulto responsable.'; };
+  const usoPara = (id) => { textoUso.textContent = id === 'partido' || id === 'juego' ? 'Voy a usar solo videos autorizados por un adulto responsable de cada chico que aparece.' : 'Voy a usar solo videos autorizados por un adulto responsable.'; };
   const guia = h('div', null, guiaFilmacion(sesion.pedido?.ejercicio ?? 'tiro_libre'));
   const ejercicio = ejercicios && opciones({
     titulo: '¿Qué ejercicio?', nombre: 'ejercicio', clase: 'opciones-ejercicio', elegido: sesion.pedido?.referencia ? null : sesion.pedido?.ejercicio ?? null,
-    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: { bandeja: 'Llegando al aro, con los dos pasos', defensa: 'Posición y desplazamiento, sin pelota', partido: 'Encuentra las jugadas solo' }[e.id] ?? 'Desde la línea, quieto' })),
+    valores: ejercicios.map((e) => ({ valor: e.id, texto: e.nombre, detalle: { bandeja: 'Llegando al aro, con los dos pasos', defensa: 'Posición y desplazamiento, sin pelota', partido: 'Encuentra las jugadas solo', juego: 'Cómo jugó cada equipo' }[e.id] ?? 'Desde la línea, quieto' })),
     alElegir: (id) => { cambiar(guia, guiaFilmacion(id)); usoPara(id); },
   });
   const grupo = opciones({
@@ -49,13 +49,13 @@ export async function inicio(ctx) {
     const hayUso = aceptado || casilla.checked;
     const hayEjercicio = !ejercicio || ejercicio.valor() !== null;
     grupo.mostrarError(hayGrupo ? null : 'Primero elegí la categoría: así miramos el tiro con los criterios de su edad.');
-    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre, bandeja, defensa o partido.');
+    ejercicio?.mostrarError(hayEjercicio ? null : 'Elegí el ejercicio: tiro libre, bandeja, defensa, partido o análisis de juego.');
     errorUso.hidden = hayUso;
     if (!hayGrupo) grupo.enfocar(); else if (!hayEjercicio) ejercicio.enfocar(); else if (!hayUso) casilla.focus();
     return hayGrupo && hayEjercicio && hayUso;
   };
   const elegir = (archivo) => {
-    if (ejercicio?.valor() === 'partido') { sesion.pedido = { modo: 'partido', grupo_edad: grupo.valor(), archivo }; ctx.ir('#/partido'); return; }
+    if (ejercicio?.valor() === 'partido' || ejercicio?.valor() === 'juego') { const modo = ejercicio.valor(); sesion.pedido = { modo, grupo_edad: grupo.valor(), archivo }; ctx.ir(`#/${modo}`); return; }
     sesion.pedido = { grupo_edad: grupo.valor(), ejercicio: ejercicio?.valor() ?? 'tiro_libre', archivo }; ctx.ir('#/analisis');
   };
 
@@ -119,9 +119,9 @@ export async function inicio(ctx) {
         selectorVideo({ alElegir: elegir, conCamara: true, permitir }),
         h('p', { clase: 'ayuda' }, 'El video se analiza y se guarda solo en este dispositivo. Nunca se envía a internet.'), conexion,
         h('details', null, h('summary', null, icono('celular', 2), 'Cómo filmar'), guia)),
-      partidos.length > 0 && h('section', null, h('h2', null, icono('reloj'), 'Partidos'),
-        h('ul', { clase: 'historial' }, partidos.map((pa) => h('li', null, h('a', { href: `#/partido/${pa.id}`, clase: 'ficha' },
-          h('strong', null, fechaYHora(pa.fecha)), h('span', null, `Partido. ${nombreCategoria(categoria(pa.grupo_edad))}. ${pa.jugadas.filter((j) => j.seccion === 'principal').length} jugadas`)))))),
+      partidos.length > 0 && h('section', null, h('h2', null, icono('reloj'), 'Partidos y juego'),
+        h('ul', { clase: 'historial' }, partidos.map((pa) => h('li', null, h('a', { href: `#/${pa.modo === 'juego' ? 'juego' : 'partido'}/${pa.id}`, clase: 'ficha' },
+          h('strong', null, fechaYHora(pa.fecha)), h('span', null, pa.modo === 'juego' ? `Análisis de juego. ${nombreCategoria(categoria(pa.grupo_edad))}` : `Partido. ${nombreCategoria(categoria(pa.grupo_edad))}. ${pa.jugadas.filter((j) => j.seccion === 'principal').length} jugadas`)))))),
       h('section', null, h('h2', null, icono('reloj'), 'Historial'),
         propios.length ? h('ul', { clase: 'historial' }, propios.map((i) => h('li', null, h('a', { href: `#/intento/${i.id}`, clase: 'ficha' },
           h('strong', null, i.apodo || fechaYHora(i.fecha)), h('span', null, [i.apodo && fechaYHora(i.fecha), nombreEjercicio(i.ejercicio), nombreCategoria(categoria(i.grupo_edad)), categoriaOriginal(i) && `categoría cambiada (se analizó como ${nombreCategoria(categoria(categoriaOriginal(i)))})`].filter(Boolean).join('. '))))))

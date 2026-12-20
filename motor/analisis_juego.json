@@ -1,0 +1,385 @@
+{
+  "ejercicio": "analisis_juego",
+  "version": "0.1",
+  "fecha": "2026-12-20",
+  "decision": null,
+  "decision_nota": "Pedido del usuario. Falta registrar la decisión en docs/sdd/01-especificacion-funcional.md (la numera la conversación principal).",
+  "estado_general": "propuesta_a_validar",
+  "aviso": "Describe el juego colectivo de cada color de camiseta, no a un chico. Todos los umbrales son propuestas a validar (criterio de entrenador o geometría). No hay estudios que midan el juego colectivo de chicos con un celular en la mano.",
+  "fichas": {
+    "criterios": "docs/ejercicios/analisis_juego.md",
+    "grupos": "docs/ejercicios/grupos-edad.md",
+    "base": "docs/ejercicios/partido_criterios.json"
+  },
+  "reutiliza_de_partido": [
+    "unidades (T, segundos, % del alto del cuadro)",
+    "controles_profundidad.dos_personas",
+    "camara (estados, descontar movimiento, sin_vista, tamano_personas)",
+    "definiciones (pelota_en_mano, posesion, suelta, ascenso, no_es_pase, quieto_respecto_demas)",
+    "tipos_jugada tiro_libre, tiro y bandeja (como marcas en la línea de tiempo)",
+    "tipos_jugada.defensa_balon (senales rival_cerca y de_frente)",
+    "equipos (zona de color, agrupamiento, otros)"
+  ],
+  "alcance": {
+    "entradas": ["categoria", "boton_analisis_juego", "video"],
+    "boton_aparte_de_partido": true,
+    "sin_anotaciones": true,
+    "duracion_max_video_s": 30,
+    "hace": [
+      "Separa el video en tramos: ataque de cada color, pelota dividida, juego detenido, sin vista.",
+      "Describe al equipo con conteos y tiempos: atacantes cerca de la pelota, lados ocupados, defensores por delante de la pelota tras perderla, atacantes sin nadie cerca.",
+      "Da como máximo 1 a 3 observaciones para trabajar según el grupo.",
+      "Avisa qué no pudo medir y por qué."
+    ],
+    "no_hace": [
+      "No da posiciones en metros ni dibuja la cancha vista desde arriba.",
+      "No dice qué chico estuvo mal ubicado, no lo nombra ni lo marca como responsable.",
+      "No arma estadísticas por chico, no compara ni ordena a nadie.",
+      "No decide si una defensa es legal (zona, cortinas).",
+      "No usa el contrato de corrección: no describe a un jugador."
+    ],
+    "nota_30s": "En 30 s entran una o pocas posesiones: el resultado son momentos, no porcentajes del partido."
+  },
+  "datos_disponibles": {
+    "fuente": "web/motor/partido_lectura.js y web/motor/partido.js",
+    "por_cuadro": ["caja de cada persona", "33 puntos si mide >= 12 % del alto del cuadro", "color del torso en Lab si mide >= 8 %", "pelotas candidatas", "corrimiento de la cámara (dx, dy; sin zoom)", "color del piso"],
+    "cuadros_por_segundo_pasada_rapida": 8,
+    "derivados": ["pelota elegida", "quién tiene la pelota", "dos equipos por color y otros"],
+    "arbitros": "Según el usuario, camiseta de color distinto al de los jugadores: forman un tercer grupo de color que casi nunca tiene la pelota, quedan en otros y no cuentan en ninguna observación.",
+    "falta": ["vista de toda la cancha", "calibración (líneas, tamaño real)", "detector de aro confiable en partidos", "profundidad", "zoom medido", "identidad entre jugadas"]
+  },
+  "medidas_sin_calibracion": [
+    { "medida": "tiempo_entre_eventos", "limite": "Depende de reconocer bien los eventos" },
+    { "medida": "posesion_por_color", "limite": "Pelota tapada; enjambre en premini" },
+    { "medida": "conteos_en_un_cuadro", "limite": "Solo de los que se ven" },
+    { "medida": "orden_horizontal", "limite": "Solo con cámara al costado; margen de 1 T" },
+    { "medida": "distancia_en_T_entre_dos_personas", "limite": "Solo si pasan el control de profundidad dos_personas" },
+    { "medida": "direccion_del_paneo", "limite": "Solo si quien filma sigue la pelota" }
+  ],
+  "momentos_conjunto": {
+    "tamano_equipo": "Percentil 90 de personas de ese color por cuadro, máximo 5 (detecta 3 contra 3 o 5 contra 5 sin preguntar).",
+    "conjunto_de_un_color": {
+      "visibles_min": { "si_tamano_5": 4, "si_tamano_3": 3 },
+      "certeza_color_min": 0.6,
+      "camara_no": "rapida",
+      "pelota": "Se ve o se sabe quién la tiene"
+    },
+    "conjunto_del_juego": "Conjunto de los dos colores a la vez.",
+    "cuadro_representativo_cada_s": 0.5,
+    "respaldo": "criterio_entrenador"
+  },
+  "definiciones": {
+    "tramos": {
+      "duracion_tramo_s": 0.5,
+      "ataque_color": "Un jugador de ese color tiene la pelota, o la tuvo hace menos de 1,5 s y nadie del otro color la tocó desde entonces.",
+      "pelota_dividida": "Nadie la tiene más de 1,5 s, o la tienen los dos colores alternadamente en menos de 1 s.",
+      "detenido": "Formación de tiro libre, o más de la mitad de los jugadores visibles quietos respecto de los demás durante >= 2 s sin pelota en juego.",
+      "sin_vista": "Como partido.camara.sin_vista, con tramos desde 1 s."
+    },
+    "cambio_posesion": {
+      "condicion": "ataque_A >= 1 s seguido de ataque_B >= 1 s, con <= 3 s de pelota_dividida, detenido o sin_vista entre los dos.",
+      "tipos": {
+        "despues_de_tiro": "Tiro de A (suelta con ascenso) en los 3 s previos. No se sabe si entró.",
+        "perdida": "Sin tiro previo.",
+        "con_detenido": "Hubo detenido entre los dos: no se usa para medir la transición."
+      }
+    },
+    "direccion_ataque": {
+      "senales": [
+        { "senal": "paneo", "umbral": "Suma del corrimiento horizontal de la cámara en los 3 s después de un cambio de posesión > 0,5 anchos de cuadro hacia un lado" },
+        { "senal": "carrera_conjunta", "umbral": "En esos 3 s, al menos dos tercios de los jugadores visibles se mueven hacia el mismo lado respecto del fondo (descontando la cámara)" },
+        { "senal": "mirada_defensores", "umbral": "En un ataque instalado, al menos dos tercios de los defensores visibles tienen la nariz del mismo lado respecto del punto medio de sus orejas; su aro está del lado contrario" }
+      ],
+      "decidida_si": "Al menos 2 de 3 coinciden y ninguna se contradice. La dirección de un color es la contraria a la del otro.",
+      "si_no": "Observaciones que la necesitan: no_evaluable, codigo video, aviso sin_direccion.",
+      "camara_no_lateral": "Paneos sobre todo verticales o ninguno: no se usa por_delante; aviso camara_no_lateral.",
+      "reemplazo_futuro": "Si se detecta el aro en partidos, reemplaza a estas señales.",
+      "respaldo": "criterio_entrenador"
+    },
+    "ataque_instalado": "Tramo ataque_color con >= 1,5 s seguidos de cámara casi quieta (< 0,1 anchos de cuadro por segundo) y la pelota sin desplazarse de forma sostenida hacia un lado de la imagen.",
+    "relaciones": {
+      "T_de_un_par": "Promedio del largo de tronco de las dos personas.",
+      "control": "partido.controles_profundidad.dos_personas; si falla, el par no se decide y baja la certeza.",
+      "cerca_pelota_T": 2.0,
+      "pegados_T": 1.0,
+      "por_delante_margen_T": 1.0,
+      "por_delante": "Cadera al menos 1 T más allá que la pelota en la horizontal de la imagen, hacia el propio aro. Entre -1 T y +1 T: a la par, no se cuenta.",
+      "a_un_lado_margen_T": 1.0,
+      "con_alguien_cerca_T": 3.0,
+      "respaldo": "criterio_entrenador y geometría"
+    }
+  },
+  "observaciones": [
+    {
+      "observacion_id": "linea_tiempo",
+      "nombre": "Quién tuvo la pelota",
+      "descripcion": "Barra con los tramos del juego en el color de cada equipo, cambios de posesión con su tipo y marcas de tiros, tiros libres y bandejas del modo partido.",
+      "estado_por_grupo": { "premini": "descriptiva", "mini": "descriptiva", "juveniles": "descriptiva", "mayores": "descriptiva" },
+      "confiabilidad": "media",
+      "si_sin_equipos": "Todo el modo queda no_evaluable (codigo video): sin equipos no hay juego colectivo que describir.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.1" }
+    },
+    {
+      "observacion_id": "transicion_defensiva",
+      "nombre": "Vuelta después de perder la pelota",
+      "cuando": "Cada cambio de posesión de A a B sin detenido, con la dirección de ataque decidida.",
+      "metrica": {
+        "instante": "3 s después del primer cuadro de posesión de B (±0,5 s, el cuadro con más jugadores de A visibles)",
+        "valor": "Jugadores de A por delante de la pelota",
+        "unidad": "jugadores",
+        "informar": "Al menos N de los M que se ven, y el tamaño del equipo"
+      },
+      "visibles_min": 4,
+      "por_grupo": {
+        "premini": { "estado": "no_evaluable", "codigo": "sin_criterio", "motivo": "En U7 y en el 3 contra 3 de U9 la cancha es reducida o transversal y el juego no sigue la horizontal de la imagen. Solo conteo descriptivo en el 5 contra 5 de U9.", "descriptiva_en_5c5": true },
+        "mini": { "estado": "para_mirar", "umbral_ce": "Menos de 2 por delante a los 3 s, con >= 4 visibles", "prioridad": 3 },
+        "juveniles": { "estado": "para_mirar", "umbral_ce": "Menos de 2 por delante a los 3 s, con >= 4 visibles", "prioridad": 1 },
+        "mayores": { "estado": "para_mirar", "umbral_ce": "Menos de 2 por delante a los 3 s, con >= 4 visibles", "prioridad": 1 }
+      },
+      "no_evaluable_video": ["Menos de 4 de A visibles", "Dirección de ataque no decidida", "Cámara no lateral"],
+      "confusiones": ["Jugador que vuelve por el lado lejano y queda tapado", "Paneo tardío", "Falta rápida no detectada como detenido"],
+      "confiabilidad": "baja_a_media",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.2", "nota": "El principio es habitual; el número 2 y los 3 s no tienen fuente." }
+    },
+    {
+      "observacion_id": "transicion_ofensiva",
+      "nombre": "Ataque después de recuperar",
+      "metrica": {
+        "desde": "Primer cuadro de posesión de B",
+        "hasta_el_primero_de": ["tiro o bandeja de B", "comienzo de un ataque instalado", "nueva pérdida"],
+        "unidad": "segundos",
+        "informar": "Tiempo y evento"
+      },
+      "estado_por_grupo": { "premini": "descriptiva", "mini": "descriptiva", "juveniles": "descriptiva", "mayores": "descriptiva" },
+      "nota": "Sin umbral: un ataque rápido no es mejor por sí mismo. Pregunta 5.",
+      "confiabilidad": "media",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.3; contexto J1 (solo resumen)" }
+    },
+    {
+      "observacion_id": "ocupacion_ataque",
+      "nombre": "Espacios en el ataque",
+      "cuando": "Momentos de conjunto del color que ataca, dentro de un ataque instalado (premini: cualquier tramo de ataque).",
+      "metricas": [
+        { "metrica": "cerca_pelota", "valor": "Atacantes sin la pelota a menos de 2 T del que la tiene", "unidad": "atacantes" },
+        { "metrica": "dos_lados", "valor": "Al menos 1 atacante a cada lado de la pelota (margen 1 T)", "unidad": "si_no" },
+        { "metrica": "pegados", "valor": "Pares de atacantes sin la pelota a menos de 1 T", "unidad": "pares" }
+      ],
+      "resumen_del_ataque": "Mediana de cerca_pelota y valor más frecuente de dos_lados y pegados en los cuadros representativos. No se usa el peor cuadro.",
+      "por_grupo": {
+        "premini": { "estado": "para_mirar", "etapa_normal": true, "umbral_ce": { "3c3": "Los 2 compañeros cerca de la pelota la mayor parte del ataque", "5c5": "3 o más cerca la mayor parte del ataque" }, "prioridad": 2, "nota": "Juntarse alrededor de la pelota es lo esperable a esta edad: se muestra con texto de juego, nunca como error." },
+        "mini": { "estado": "para_mirar", "umbral_ce": "3 o más compañeros cerca de la pelota, o nadie a uno de los dos lados, la mayor parte del ataque", "prioridad": 2 },
+        "juveniles": { "estado": "para_mirar", "umbral_ce": "2 o más cerca de la pelota, o nadie a uno de los lados, o algún par pegado, la mayor parte del ataque", "prioridad": 2 },
+        "mayores": { "estado": "para_mirar", "umbral_ce": "Igual que juveniles", "prioridad": 2 }
+      },
+      "estilo_aceptable": ["Bloqueos o cortinas que juntan a dos atacantes un momento (en U11 no se permiten cortinas al que tiene la pelota [C1])", "Un poste bajo cerca del que tiene la pelota"],
+      "confusiones": ["Jugadores a distinta profundidad (se controla)", "Atacante tapado (no se cuenta)", "Cámara baja: aviso camara_baja"],
+      "confiabilidad": "media",
+      "confiabilidad_por_grupo": { "premini": "baja", "mini": "media", "juveniles": "media", "mayores": "media" },
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.4" }
+    },
+    {
+      "observacion_id": "marca",
+      "nombre": "Marca en defensa",
+      "cuando": "Momentos de conjunto del juego durante un ataque instalado del rival (premini: cualquier tramo de ataque rival).",
+      "metrica": {
+        "valor": "Atacantes sin la pelota sin nadie del otro color a menos de 3 T",
+        "duracion_min_s": 1.0,
+        "unidad": "atacantes",
+        "requisito": "Solo se cuenta si se ven todos los del equipo que defiende (5 de 5 o 3 de 3); si no, ese atacante no se decide."
+      },
+      "regla_cab": "Defensa individual obligatoria y sin zona en U7, U9 (emparejando) y U11; en U11 sin cortinas al que tiene la pelota [C1]. Desde U15 rige FIBA (zona permitida). U13 sin confirmar.",
+      "por_grupo": {
+        "premini": { "estado": "para_mirar", "umbral_ce": "Algún atacante sin nadie cerca durante >= 2 s", "prioridad": 1 },
+        "mini": { "estado": "para_mirar", "umbral_ce": "Algún atacante sin nadie cerca durante >= 1,5 s", "prioridad": 1 },
+        "juveniles": { "estado": "descriptiva", "motivo": "Puede haber zona (desde U15; U13 sin confirmar)." },
+        "mayores": { "estado": "descriptiva", "motivo": "Puede haber zona." }
+      },
+      "no_hace": "No decide si una defensa es zona ilegal.",
+      "confusiones": ["Ayuda en el lado débil de una defensa individual (por eso 3 T)", "Defensor fuera del cuadro o tapado (no se decide)"],
+      "confiabilidad": "baja_a_media",
+      "respaldo": { "tipo": "fuente_y_criterio_entrenador", "referencia": "Regla: C1. Umbrales (3 T, 1 s, 1,5 s, 2 s): criterio de entrenador, a validar." }
+    },
+    {
+      "observacion_id": "presion_balon",
+      "nombre": "Presión al que tiene la pelota",
+      "metrica": {
+        "valor": "Fracción del tiempo de ataque rival, con el que tiene la pelota visible, en que se cumplen rival_cerca y de_frente (partido.defensa_balon)",
+        "unidad": "fraccion",
+        "categorias": { "la_mayor_parte": "> 2/3", "a_veces": "1/3 a 2/3", "casi_nunca": "< 1/3" },
+        "informar": "Categoría y el momento más largo sin nadie de frente"
+      },
+      "por_grupo": {
+        "premini": { "estado": "descriptiva", "motivo": "Con la pelota en enjambre casi siempre hay alguien cerca; la orientación de la cara de chicos chicos y de espaldas es débil." },
+        "mini": { "estado": "para_mirar", "umbral_ce": "casi_nunca", "prioridad": 4 },
+        "juveniles": { "estado": "para_mirar", "umbral_ce": "casi_nunca", "prioridad": 3 },
+        "mayores": { "estado": "para_mirar", "umbral_ce": "casi_nunca", "prioridad": 3 }
+      },
+      "nota": "No se pide posición baja: juzgar la postura es técnica individual.",
+      "confiabilidad": "media",
+      "confiabilidad_por_grupo": { "premini": "baja", "mini": "media", "juveniles": "media", "mayores": "media" },
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.6" }
+    },
+    {
+      "observacion_id": "circulacion",
+      "nombre": "Circulación",
+      "metrica": { "valor": "Por tramo de ataque: pases (la pelota va a otro del mismo color), botes y duración", "unidad": "conteo y segundos" },
+      "estado_por_grupo": { "premini": "descriptiva", "mini": "descriptiva", "juveniles": "descriptiva", "mayores": "descriptiva" },
+      "nota": "Sin umbral: la cantidad de pases no dice por sí sola si un ataque fue bueno.",
+      "confiabilidad": "baja",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/analisis_juego.md, 4.7" }
+    }
+  ],
+  "grupos": [
+    {
+      "grupo_edad": "premini",
+      "formato": "U7: 3 contra 3 en cancha reducida. U9: 3 contra 3 en media cancha con 4 aros y 5 contra 5 [C1].",
+      "defensa": "Individual obligatoria (emparejando en U9), sin zona [C1].",
+      "observaciones_para_trabajar_max": 1,
+      "prioridad": ["marca", "ocupacion_ataque"],
+      "lenguaje": "Frases muy cortas, imágenes y juegos.",
+      "etapa_normal": "Enjambre, pocos pases y pelota dividida son lo esperable: se cambia antes el juego (menos jugadores, más espacio, una regla de pase) que la indicación."
+    },
+    {
+      "grupo_edad": "mini",
+      "formato": "5 contra 5 en cancha completa [C1].",
+      "defensa": "Individual obligatoria, sin zona, sin cortinas al que tiene la pelota [C1].",
+      "observaciones_para_trabajar_max": 2,
+      "prioridad": ["marca", "ocupacion_ataque", "transicion_defensiva", "presion_balon"],
+      "lenguaje": "Una acción y un porqué simple."
+    },
+    {
+      "grupo_edad": "juveniles",
+      "formato": "5 contra 5.",
+      "defensa": "Zona permitida desde U15 (FIBA); U13 sin confirmar.",
+      "observaciones_para_trabajar_max": 3,
+      "prioridad": ["transicion_defensiva", "ocupacion_ataque", "presion_balon"],
+      "lenguaje": "Directo, con el dato si ayuda.",
+      "estirones": "La coordinación del equipo puede bajar por un tiempo: se baja la exigencia, sin leerlo como retroceso."
+    },
+    {
+      "grupo_edad": "mayores",
+      "formato": "5 contra 5.",
+      "defensa": "Zona permitida.",
+      "observaciones_para_trabajar_max": 3,
+      "prioridad": ["transicion_defensiva", "ocupacion_ataque", "presion_balon"],
+      "lenguaje": "Directo, con el dato si ayuda."
+    }
+  ],
+  "salida_observacion": {
+    "nota": "Formato propuesto; no es el contrato de corrección porque no describe a un jugador. Lo define el diseño técnico (docs/sdd/02-diseno-tecnico.md).",
+    "ejemplo": {
+      "observacion_id": "marca",
+      "equipo": { "id": "equipo_1 | equipo_2", "muestra_color": "#000000", "nombre": "camiseta roja", "certeza_color": 0.0 },
+      "grupo_edad": "mini",
+      "estado": "para_mirar | descriptiva | no_evaluable",
+      "codigo_no_evaluable": "null | video | sin_criterio",
+      "motivo_no_evaluable": null,
+      "medicion": { "valor": 0, "unidad": "atacantes | jugadores | segundos | fraccion", "umbral_ce": null, "visibles": 0, "tamano_equipo": 0, "certeza": 0.0 },
+      "momento": { "inicio_s": 0.0, "clave_s": 0.0, "fin_s": 0.0 },
+      "que": "",
+      "como": "",
+      "por_que": "",
+      "prioridad": 1,
+      "respaldo": { "tipo": "criterio_entrenador | fuente", "referencia": "" }
+    },
+    "estados": {
+      "para_mirar": "Superó el umbral CE. Equivale a una corrección sin validar: se muestra como consejo para probar. Al validarse pasará a corregir o correcto.",
+      "descriptiva": "Dato sin juicio, por diseño o por grupo.",
+      "no_evaluable": "video (no se veía lo necesario) o sin_criterio (sin umbral para ese grupo), con las reglas del contrato."
+    },
+    "certeza": {
+      "calculo": "Producto de factores, sin calibrar.",
+      "factores": {
+        "color": "Certeza media de color de los contados",
+        "visibles": "Visibles ÷ tamaño del equipo",
+        "camara": "Como partido.certeza.factores.camara",
+        "profundidad": "Pares decididos ÷ pares evaluados",
+        "direccion": "Solo transicion_defensiva: 1 si coinciden las 3 señales, 0,8 si coinciden 2"
+      }
+    },
+    "prohibido": ["Identificador de persona", "Puntos del cuerpo fuera del análisis", "Recortes, imágenes o caras", "Número de camiseta", "Marcar a un chico como responsable"]
+  },
+  "textos": {
+    "regla": "El sujeto es el equipo o el color, nunca un chico. No se dice 'el 7', 'el más alto' ni 'el de la izquierda'. Si se muestra un cuadro, todos los de un color se marcan igual.",
+    "encabezado": "Así jugó cada equipo en este video. Son observaciones del equipo, no de un jugador.",
+    "aviso_fijo": ["La app no reconoce quién es cada jugador. Agrupa por color de camiseta y solo cuenta a los que se ven.", "Con una cámara en la mano no se miden distancias en metros: se cuenta quién está cerca, adelante o a un lado."],
+    "sin_observaciones": "En este video no encontré nada para marcar. Mirá la línea de tiempo.",
+    "para_trabajar": [
+      { "observacion_id": "transicion_defensiva", "grupos": ["mini"], "que": "A los {segundo}, después de perder la pelota, solo {n} de camiseta {color} estaban entre la pelota y su aro.", "como": "Practicá: cuando se pierde la pelota, todos corren primero hacia su aro y después buscan a quién marcar.", "por_que": "Si vuelven rápido, el otro equipo no llega solo al aro.", "ejercicio_correctivo": "3 contra 2 continuo: el que pierde la pelota vuelve a defender. 3 bloques de 3 minutos, con pausa. CE." },
+      { "observacion_id": "transicion_defensiva", "grupos": ["juveniles", "mayores"], "que": "A los {segundo}, 3 s después de perder la pelota, había {n} de camiseta {color} por delante de la pelota.", "como": "Consigna: al perder la pelota, los dos más cercanos a su aro vuelven sin mirar atrás; el más cercano a la pelota la frena.", "por_que": "Cortar el ataque rápido obliga al rival a atacar contra la defensa armada.", "ejercicio_correctivo": "5 contra 5 con cambio de posesión al silbato: el equipo que pierde tiene que tener 2 jugadores detrás de la pelota antes de que cruce la mitad. 4 bloques de 3 minutos. CE." },
+      { "observacion_id": "ocupacion_ataque", "grupos": ["premini"], "que": "En el ataque de camiseta {color}, casi todos fueron a buscar la pelota. Es muy común a esta edad.", "como": "Jueguen a 'las islas': cada atacante tiene que estar en una isla (un aro o un cono en el piso) distinta para poder recibir.", "por_que": "Con más espacio, es más fácil pasar y botar.", "ejercicio_correctivo": "Juego de las islas, 2 o 3 juegos de unos 3 minutos. CE." },
+      { "observacion_id": "ocupacion_ataque", "grupos": ["mini"], "que": "En el ataque de camiseta {color}, {n} compañeros estaban cerca del que tenía la pelota.", "como": "Probá: uno con la pelota, los demás lejos, uno de cada lado. Si te acercás, que sea para recibir.", "por_que": "Si están repartidos, hay más lugar para botar y más líneas de pase.", "ejercicio_correctivo": "3 contra 3 con conos de referencia en los dos costados: para tirar, la pelota tiene que haber pasado por los dos lados. 3 bloques de 3 minutos. CE." },
+      { "observacion_id": "ocupacion_ataque", "grupos": ["juveniles", "mayores"], "que": "En el ataque de camiseta {color}, la mayor parte del tiempo no hubo nadie del lado {lado} de la pelota.", "como": "Consigna: siempre al menos un jugador del lado contrario a la pelota, listo para recibir el pase cambiando de lado.", "por_que": "Ocupar los dos lados obliga a la defensa a moverse y abre espacios.", "ejercicio_correctivo": "5 contra 5 en media cancha: un cambio de lado obligatorio antes de tirar. 4 bloques de 3 minutos. CE." },
+      { "observacion_id": "marca", "grupos": ["premini"], "que": "Mientras atacaba el otro equipo, un atacante quedó solo un rato.", "como": "Jueguen a 'la sombra': cada uno tiene su pareja y la sigue a todos lados.", "por_que": "En minibásquet se defiende uno contra uno: cada uno cuida a su pareja.", "ejercicio_correctivo": "Juego de la sombra por parejas, 2 o 3 juegos de unos 3 minutos. CE." },
+      { "observacion_id": "marca", "grupos": ["mini"], "que": "A los {segundo}, la defensa de camiseta {color} dejó a {n} atacante(s) sin nadie cerca.", "como": "Practicá: antes de cada ataque rival, cada uno dice en voz alta a quién marca.", "por_que": "En Mini la defensa es individual: si cada uno sabe a quién marca, nadie queda solo.", "ejercicio_correctivo": "5 contra 5 en el que, en cada saque, los defensores nombran a su par antes de que entre la pelota. 3 bloques de 4 minutos. CE." },
+      { "observacion_id": "presion_balon", "grupos": ["mini", "juveniles", "mayores"], "que": "Mientras atacaba el otro equipo, casi nunca hubo alguien de frente al que tenía la pelota.", "como": "Consigna: el más cercano a la pelota sale a defenderla de frente; los demás ayudan atrás.", "por_que": "Si nadie presiona la pelota, el rival elige tranquilo qué hacer.", "ejercicio_correctivo": "Juego con la regla 'pelota defendida': cada vez que el que tiene la pelota bota sin nadie de frente, punto para el ataque. 3 bloques de 3 minutos. CE." }
+    ],
+    "descriptivos": {
+      "transicion_ofensiva": "Camiseta {color} recuperó la pelota a los {inicio} y {evento} a los {fin} ({s} s).",
+      "marca_juveniles_mayores": "A los {segundo}, {n} atacante(s) sin nadie cerca. Si defienden en zona, puede ser lo buscado.",
+      "presion_balon_premini": "Casi siempre hubo alguien cerca de la pelota. A esta edad es lo común.",
+      "circulacion": "Ataque de camiseta {color}: {s} s, {p} pases, terminó en {final}."
+    }
+  },
+  "avisos": [
+    { "aviso_id": "sin_equipos", "cuando": "Los colores no superan la separación mínima", "texto": "No pude separar los equipos por color, así que no puedo analizar el juego de cada equipo. Probá con un video con más luz o donde las camisetas se vean mejor." },
+    { "aviso_id": "pocos_conjunto", "cuando": "Menos de 3 s de momentos de conjunto en todo el video", "texto": "Casi nunca se vio a todo el equipo. Abrí más la imagen: mostrá media cancha entera." },
+    { "aviso_id": "sin_direccion", "cuando": "No se decidió hacia dónde ataca cada color", "texto": "No pude saber hacia qué aro atacaba cada equipo, así que no medí la vuelta en defensa. Filmá desde el costado y seguí la pelota cuando cambia de lado." },
+    { "aviso_id": "camara_no_lateral", "cuando": "Paneos sobre todo verticales o ninguno en todo el video", "texto": "Parece que filmaste desde atrás del aro. Para ver el juego del equipo, filmá desde el costado." },
+    { "aviso_id": "camara_baja", "cuando": "Más de la mitad de los pares fallan el control de profundidad", "texto": "Los jugadores se tapan mucho entre sí. Si podés, filmá desde un poco más alto." },
+    { "aviso_id": "sin_cambio_posesion", "cuando": "No hubo cambios de posesión", "texto": "En este video no cambió la posesión: no hay transiciones para mirar." },
+    { "aviso_id": "tramos_sin_vista", "cuando": "Hay tramos sin vista (desde 1 s)", "texto": "Entre {inicio} y {fin} la cámara no mostraba el juego: ahí no pude mirar." }
+  ],
+  "como_filmar": [
+    "Desde el costado de la cancha, a la altura de la mitad. Si podés, desde la tribuna, unos escalones arriba.",
+    "Celular horizontal y la imagen abierta: que entre media cancha entera, con todos los que atacan y defienden. Es más importante ver a todos que verlos grandes. Sin zoom.",
+    "Seguí el juego, no solo la pelota: dejá un poco más de espacio hacia donde va la jugada.",
+    "Cuando cambia la posesión, girá despacio hacia el otro lado y no cortes.",
+    "Hasta 30 segundos. Empezá un poco antes de la jugada que querés ver.",
+    "No filmes desde atrás del aro ni a la altura de la cabeza de la gente en la línea de fondo.",
+    "Evitá filmar contra una ventana: sin colores no hay equipos."
+  ],
+  "no_se_mide": [
+    { "pedido": "Posiciones en metros, mapa de la cancha, área del equipo", "motivo": "Hace falta calibrar la cancha o verla entera [J2]" },
+    { "pedido": "Zona, línea de tres, esquinas", "motivo": "Hacen falta las líneas de la cancha" },
+    { "pedido": "Si un tiro entró, rebotes", "motivo": "Sin aro confiable no se sabe si entró ni se distingue un rebote de un saque tras un doble" },
+    { "pedido": "Bloqueos, cortinas, cortes, ayudas, rotaciones", "motivo": "Movimientos de varios jugadores, cortos y tapados; sin base para reconocerlos con esta cámara" },
+    { "pedido": "Si la defensa es zona o individual, o ilegal", "motivo": "Decisión arbitral; exige ver a todos todo el tiempo" },
+    { "pedido": "Formaciones con nombre", "motivo": "Exige posiciones en la cancha" },
+    { "pedido": "Velocidad de transición en m/s", "motivo": "Sin calibración; se usa el tiempo" },
+    { "pedido": "Estadísticas de partido", "motivo": "El video dura hasta 30 s" },
+    { "pedido": "Quién se equivocó", "motivo": "Nunca" }
+  ],
+  "observaciones_no_medibles": ["Comunicación entre compañeros", "Lectura de la jugada", "Esfuerzo para volver", "Si se buscó al compañero libre"],
+  "privacidad": {
+    "base": "partido_criterios.json, privacidad",
+    "sin_datos_por_persona": "El resultado son tramos, conteos del equipo y momentos del video.",
+    "autorizacion": "Debe cubrir a todos los menores que aparecen, de los dos equipos.",
+    "cuadro_mostrado": "Del video guardado en el dispositivo, sin guardarse aparte, con todos los de un color marcados igual; sin recortes ni caras.",
+    "se_exporta": "Línea de tiempo y observaciones, sin video ni imágenes (RF-34).",
+    "comparaciones": "Nunca se compara ni se ordena a los chicos ni se hace un ranking de equipos de chicos."
+  },
+  "preguntas_usuario": [
+    "¿Se describen los dos equipos (con filtro por color) o solo uno? La app no sabe cuál es el propio.",
+    "¿Qué aspectos importan más? ¿Falta o sobra alguna observación?",
+    "Mientras nada esté validado, ¿se sugiere una consigna (para_mirar) o solo se describe?",
+    "¿La precisión mínima de 2 de cada 10 del modo partido vale también acá? Se recomienda una exigencia mayor para lo que sugiere algo para trabajar.",
+    "¿Marcar 'contraataque' desde cierto tiempo, o solo informar los segundos?",
+    "¿Se puede analizar el mismo video con Partido y con Análisis de juego sin volver a cargarlo?"
+  ],
+  "pendientes": [
+    "Todos los umbrales son criterio de entrenador o geometría: validarlos con videos autorizados de cada grupo, anotados a mano fuera de la app por un entrenador.",
+    "Medir cuánto se equivoca el orden por delante/por detrás con la perspectiva real de una cámara lateral elevada y si el margen de 1 T alcanza.",
+    "Zona en U13: no se pudo leer el reglamento CAB U13 en esta sesión. Confirmar también que en U15 y U17 rige FIBA sin cambios sobre la defensa.",
+    "Presión en todo el campo y dos contra uno en U9 y U11: confirmar si la CAB los limita.",
+    "Si se logra detectar el aro en partidos, reemplaza a las señales de dirección de ataque.",
+    "El motor no mide el zoom: comprobar si un zoom durante una transición confunde el paneo.",
+    "Registrar la decisión del modo en la especificación (sección 3 deja fuera de alcance el análisis de varios jugadores)."
+  ],
+  "fuentes": [
+    { "id": "C1", "cita": "CAB (2026). Reglamento Unificado U7, U9 y U11 (copias de la APdeB)", "url": "https://www.apdeb.com.ar/ARCHIVOS%202026/CAB7MAR_REGLAMENTO%20UNIFICADO_U11.pdf", "urls_adicionales": ["http://www.apdeb.com.ar/ARCHIVOS%202026/CAB7MAR_REGLAMENTO%20UNIFICADO_U7.pdf", "https://www.apdeb.com.ar/ARCHIVOS%202026/CAB7MAR_REGLAMENTO%20UNIFICADO_U9.pdf"], "que_lei": "Completos, leídos para la ficha del partido: formato de juego; defensa individual obligatoria sin zona en U7, U9 (emparejando) y U11; en U11 sin cortinas al que tiene la pelota." },
+    { "id": "J1", "cita": "Lopes, Fonseca, Lese y Baca (2015). Using Voronoi diagrams to describe tactical behaviour in invasive team sports: an application in basketball. Cuadernos de Psicología del Deporte, 15(1), 123-130", "url": "https://revistas.um.es/cpd/article/view/223151", "poblacion": "Un partido entre dos equipos de jóvenes talentos austríacos; edades no indicadas en la página", "que_lei": "Solo la página con el resumen: la proporción del área ocupada por cada equipo distinguió transición de ataque organizado. Requiere posiciones en la cancha; no da umbrales para GrowB." },
+    { "id": "J2", "cita": "Rico-González, Pino Ortega, Nakamura, Moura y Los Arcos (2021). Spatial Tactical Variables to Assess the Use of Space in Team Sports by Positional Data: A Systematic Review. Journal of Human Kinetics, 77, 205-221", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8008301", "poblacion": "Estudios sobre todo de fútbol y fútbol sala, varios con jóvenes; básquet no figura entre los estudios analizados", "que_lei": "Extracción automática del texto: variables de espacio ocupado, centro del equipo y regiones de Voronoi, calculadas con coordenadas de sistemas de seguimiento. Justifica que no se puedan calcular con una cámara en mano." },
+    { "id": "P2", "cita": "Istasse, Moreau y De Vleeschouwer (2019). Associative Embedding for Game-Agnostic Team Discrimination", "url": "https://arxiv.org/abs/1907.01058", "que_lei": "Ya citado en partido.md: color solo, bajo techo, 62 % de equipos bien asignados." }
+  ]
+}

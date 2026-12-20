@@ -19,6 +19,7 @@ import { intervaloMediano, largoDeTronco, limpiarCuerpo, prepararSeries } from '
 import { crearBuscador, seguirPelota } from './pelota.js';
 import { crearDetector } from './pose.js';
 import { leerVideo, revisarArchivo, revisarCancelado } from './video.js';
+import { analizarJuego } from './juego.js';
 import { ajustarVuelo, prolongar } from './vuelo.js';
 
 export { ErrorGrowB };
@@ -71,6 +72,15 @@ export async function analizarPartido(archivo, { grupo_edad, alAvanzar = () => {
   const lectura = await leerPartido(archivo, { alAvanzar, senal });
   return { duracion: lectura.duracion, ...buscarJugadas(lectura, { grupo_edad }) };
 }
+// Análisis de juego (D-28): describe el juego colectivo de cada color de camiseta. Usa la misma lectura que el partido.
+let fichaJuego = null;
+export async function analizarJuegoVideo(archivo, { grupo_edad, alAvanzar = () => {}, senal } = {}) {
+  revisarArchivo(archivo);
+  fichaJuego ??= await leerJson('analisis_juego.json');
+  const lectura = await leerPartido(archivo, { alAvanzar, senal });
+  return analizarJuego(lectura, { grupo_edad, ficha: fichaJuego });
+}
+export const textosJuego = async () => { fichaJuego ??= await leerJson('analisis_juego.json'); return fichaJuego.textos; };
 export const datosPorCuadro = (puntosVideo) => calcularDatos(puntosVideo);
 export function detectarLiberacion(puntosVideo) {
   revisarPuntos(puntosVideo);

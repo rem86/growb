@@ -8,9 +8,10 @@ import { comparar } from './pantallas/comparar.js';
 import { cargarReferencias } from './referencias.js';
 import { resultado } from './pantallas/resultado.js';
 import { analizarPartido, verPartido } from './pantallas/partido.js';
+import { verJuego } from './pantallas/juego.js';
 
 const ID = '([A-Za-z0-9-]{8,64})';
-const RUTAS = [[new RegExp(`^/comparar(?:/${ID}(?:/${ID})?)?$`), comparar, 'a', 'b'], [/^\/?$/, inicio], [/^\/analisis$/, analisis], [new RegExp(`^/intento/${ID}$`), resultado, 'id'], [/^\/partido$/, analizarPartido], [new RegExp(`^/partido/${ID}$`), verPartido, 'id']];
+const RUTAS = [[new RegExp(`^/comparar(?:/${ID}(?:/${ID})?)?$`), comparar, 'a', 'b'], [/^\/?$/, inicio], [/^\/analisis$/, analisis], [new RegExp(`^/intento/${ID}$`), resultado, 'id'], [/^\/partido$/, analizarPartido], [new RegExp(`^/partido/${ID}$`), verPartido, 'id'], [/^\/juego$/, analizarPartido], [new RegExp(`^/juego/${ID}$`), verJuego, 'id']];
 
 const cabeza = document.getElementById('cabeza');
 const contenido = document.getElementById('contenido');

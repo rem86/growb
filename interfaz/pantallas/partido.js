@@ -24,7 +24,9 @@ export const nombreJugada = (j) => SUBTIPOS[j.subtipo] ?? NOMBRES[j.tipo] ?? j.t
 // ---- Analizar ----
 export async function analizarPartido(ctx) {
   const p = sesion.pedido;
-  if (!p?.archivo || !p.grupo_edad || p.modo !== 'partido' || !await base.leerAjuste('uso_autorizado')) return ctx.ir('#/', { reemplazar: true });
+  // También el análisis de juego (D-28): usa la misma lectura del video y guarda el resultado con modo 'juego'.
+  const juego = p?.modo === 'juego';
+  if (!p?.archivo || !p.grupo_edad || (p.modo !== 'partido' && !juego) || !await base.leerAjuste('uso_autorizado')) return ctx.ir('#/', { reemplazar: true });
   const zona = h('div', { clase: 'analisis' });
   let control = null;
   async function correr() {
@@ -35,12 +37,12 @@ export async function analizarPartido(ctx) {
     const porcentaje = h('p', { clase: 'avance' }, '');
     cambiar(zona, escenaAnalisis(), h('h2', null, 'Mirando el partido, cuadro por cuadro'), barra, porcentaje,
       h('p', null, 'El video se procesa en este dispositivo. No se envía a ningún lado.'),
-      h('p', { clase: 'ayuda' }, 'Dejá esta pantalla abierta. Un partido tarda bastante: varios minutos por cada minuto de video.'),
+      h('p', { clase: 'ayuda' }, 'Dejá esta pantalla abierta. Tarda unos minutos: varios segundos por cada segundo de video.'),
       h('button', { type: 'button', clase: 'boton ancho', onclick: () => { control.abort(); ctx.ir('#/', { reemplazar: true }); } }, 'Cancelar'));
     let activa = null;
     navigator.wakeLock?.request('screen').then((w) => { if (signal.aborted) w.release(); else activa = w; }, () => {});
     try {
-      const r = await sesion.motor.analizarPartido(p.archivo, {
+      const r = await sesion.motor[juego ? 'analizarJuegoVideo' : 'analizarPartido'](p.archivo, {
         grupo_edad: p.grupo_edad, senal: signal,
         alAvanzar: ({ fraccion }) => {
           if (signal.aborted || !Number.isFinite(fraccion)) return;
@@ -51,12 +53,12 @@ export async function analizarPartido(ctx) {
         },
       });
       if (signal.aborted) return;
-      const partido = { id: base.nuevoId(), fecha: new Date().toISOString(), grupo_edad: p.grupo_edad, ...r };
+      const partido = { id: base.nuevoId(), fecha: new Date().toISOString(), grupo_edad: p.grupo_edad, modo: juego ? 'juego' : 'partido', ...r };
       await base.guardarPartido(partido);
       sesion.archivos.set(partido.id, p.archivo);
       try { await base.guardarVideo(partido.id, p.archivo); } catch (e) { console.warn(e); }
       sesion.pedido = null;
-      ctx.ir(`#/partido/${partido.id}`, { reemplazar: true });
+      ctx.ir(`#/${juego ? 'juego' : 'partido'}/${partido.id}`, { reemplazar: true });
     } catch (e) {
       if (signal.aborted) return;
       if (!esErrorGrowB(e)) console.error(e);
@@ -66,13 +68,13 @@ export async function analizarPartido(ctx) {
       titulo.focus();
     } finally { activa?.release().catch(() => {}); }
   }
-  return { titulo: 'Analizando el partido', subtitulo: nombreCategoria(categoria(p.grupo_edad)), contenido: zona, alMostrar: () => { correr(); }, alSalir: () => control?.abort() };
+  return { titulo: juego ? 'Analizando el juego' : 'Analizando el partido', subtitulo: nombreCategoria(categoria(p.grupo_edad)), contenido: zona, alMostrar: () => { correr(); }, alSalir: () => control?.abort() };
 }
 
 // ---- Lista de jugadas ----
 export async function verPartido(ctx) {
   const partido = await base.obtenerPartido(ctx.params.id);
-  if (!partido) return ctx.noExiste();
+  if (!partido || partido.modo === 'juego') return ctx.noExiste();
   let video = sesion.archivos.get(partido.id) ?? null;
   if (!video) { try { video = await base.leerVideo(partido.id); } catch (e) { console.warn(e); } }
   const reproductor = video ? h('video', { clase: 'video-partido', controls: true, playsinline: true, preload: 'metadata', src: URL.createObjectURL(video) }) : null;

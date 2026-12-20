@@ -43,3 +43,49 @@ export function crearPartido({ fps = 12, duracion = 4, suelta = 2, libre = false
   }
   return { ancho: 1280, alto: 720, duracion, cuadros_por_segundo: fps, cuadros };
 }
+
+// Juego de 3 contra 3 (azul ataca, naranja defiende) con la cámara quieta, para el análisis de juego.
+// sueltos: atacantes sin defensor cerca; juntos: los compañeros pegados del mismo lado; presion: alguien de frente a la pelota.
+// cambio: a los 2 s la pelota pasa a naranja, que ataca hacia la derecha con la cámara siguiéndolo; 'delante' azules quedan
+// entre la pelota y su aro.
+export function crearJuego({ fps = 8, duracion = 4, sueltos = 0, juntos = false, presion = true, cambio = false, delante = 2 } = {}) {
+  if (cambio) return crearCambio({ fps, delante });
+  const k = 9 / 16, AZUL = [30, 10, -40], NARANJA = [60, 40, 40];
+  const cuadros = [];
+  for (let i = 0; i < duracion * fps; i += 1) {
+    const t = i / fps;
+    const conPelota = persona({ x: 0.5, brazos: 'pecho', color: AZUL });
+    const tr = conPelota.tr, T = tr * k; // un largo de tronco en x normalizado
+    const xs = juntos ? [0.5 + 4 * T, 0.5 + 6 * T] : [0.5 - 6 * T, 0.5 + 6 * T];
+    const compas = xs.map((x) => persona({ x: x + 0.003 * Math.sin(2 * t), color: AZUL }));
+    const defensores = [
+      presion ? persona({ x: 0.5 + 1.2 * T, color: NARANJA, frente: -1 }) : persona({ x: 0.5 + 0.8 * T, color: NARANJA, frente: 1 }),
+      ...xs.map((x, j) => persona({ x: j < sueltos ? x + 8 * T * (j ? 1 : -1) : x + 1.2 * T, color: NARANJA, frente: -1 })),
+    ];
+    const manos = conPelota.puntos[16];
+    const pelota = { x: manos.x, y: manos.y - 0.25 * tr, radio: 0.3 * tr * k, confianza: 0.6 };
+    cuadros.push({ segundo: t, personas: [conPelota, ...compas, ...defensores].map(({ tr: _, ...p }) => p), pelotas: [pelota], aro: null, piso: [70, 5, 20], camara: { dx: 0, dy: 0, error: 0 } });
+  }
+  return { ancho: 1280, alto: 720, duracion, cuadros_por_segundo: fps, cuadros };
+}
+
+function crearCambio({ fps, delante }) {
+  const k = 9 / 16, AZUL = [30, 10, -40], NARANJA = [60, 40, 40], duracion = 6, paso = 0.03;
+  const cuadros = [];
+  for (let i = 0; i < duracion * fps; i += 1) {
+    const t = i / fps, antes = t < 2;
+    const ref = persona({ x: 0.5 });
+    const tr = ref.tr, T = tr * k;
+    const conPelota = persona({ x: 0.5, brazos: 'pecho', color: antes ? AZUL : NARANJA });
+    const azules = antes ? [0.5 - 5 * T, 0.5 + 5 * T].map((x) => persona({ x, color: AZUL })) : [];
+    const naranjas = antes ? [0.5 + 1.2 * T, 0.5 - 3.8 * T, 0.5 + 6.2 * T].map((x) => persona({ x, color: NARANJA, frente: -1 })) : [0.5 - 5 * T, 0.5 + 5 * T].map((x) => persona({ x, color: NARANJA }));
+    // Después del cambio: 3 azules, 'delante' de ellos por delante de la pelota (a la derecha), el resto detrás.
+    if (!antes) for (let j = 0; j < 3; j += 1) azules.push(persona({ x: j < delante ? 0.5 + (3 + 2 * j) * T : 0.5 - (3 + 2 * j) * T, color: AZUL }));
+    const manos = conPelota.puntos[16];
+    const pelota = { x: manos.x, y: manos.y - 0.25 * tr, radio: 0.3 * tr * k, confianza: 0.6 };
+    // La cámara sigue el ataque naranja hacia la derecha: el fondo se corre hacia la izquierda.
+    const camara = { dx: antes ? 0 : -paso, dy: 0, error: 0 };
+    cuadros.push({ segundo: t, personas: [conPelota, ...azules, ...naranjas].map(({ tr: _, ...p }) => p), pelotas: [pelota], aro: null, piso: [70, 5, 20], camara });
+  }
+  return { ancho: 1280, alto: 720, duracion, cuadros_por_segundo: fps, cuadros };
+}

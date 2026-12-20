@@ -261,6 +261,46 @@ const geometriaTronco = (r, tr, tamano) => geometria('angulo', [{ nombre: 'hombr
 const pierna = (lado) => [PUNTOS[lado].cadera, PUNTOS[lado].rodilla, PUNTOS[lado].tobillo];
 
 // Cada medidor: {valor, indice, desde, hasta, indices, geometria, estimado} | {motivo} | null (sin base).
+// ---- Volcada (ficha 0.3, variante bandeja_volcada): se reconoce, no se evalúa su técnica. ----
+const VOLCADA_SIGUE = ['pasos_tras_recoger', 'equilibrio_caida', 'amortiguacion_caida'];
+const VOLCADA_MOTIVO = 'Es una volcada: todavía no hay criterios técnicos para la volcada. Miramos los pasos y la caída.';
+const VOLCADA_DUDOSA = 'No se pudo saber con seguridad si fue una volcada. Que entre en la imagen medio metro por encima del aro y que nada tape el aro.';
+// → {es, dudosa}. V1: en los 0,3 s antes de soltar, 2 cuadros con la pelota >= 1 diámetro sobre el aro (altura en metros,
+// con la escala de la pelota y el piso bajo el pie de despegue) y una muñeca a menos de 1 diámetro. V2: la pelota baja en la
+// mano los 0,1 s antes y, en los 0,2 s siguientes, pasa por debajo del aro dentro de su ancho.
+export function reconocerVolcada({ s, e, puntosVideo, aroM, diametroM }) {
+  const no = { es: false, dudosa: false };
+  const aro = puntosVideo.aro;
+  if (!e.suelta || !aro || !aroM || !diametroM) return no;
+  const a = ayudas(s);
+  const piso = a.bajo(e.despegue);
+  if (piso === null) return no;
+  const t0 = s.t[e.suelta.cuadro];
+  let arriba = 0, estimada = false;
+  for (let i = 0; i < s.t.length; i += 1) {
+    if (!enVentana(s, i, t0 - 0.3, t0)) continue;
+    const b = s.pelota(i);
+    if (!b || !b.radio) continue;
+    const pxm = (2 * b.radio) / diametroM;
+    const altura = (piso - b.y) / pxm;
+    const cerca = LADOS.some((l) => { const m = s.punto(PUNTOS[l].muneca, i); return m && distancia(m, b) < 2 * b.radio; });
+    if (altura >= aroM + diametroM && cerca) { arriba += 1; estimada ||= b.estimado; }
+  }
+  if (arriba < 2) return no;
+  // V2: baja en la mano y entra.
+  const antes = s.pelota(s.t.findIndex((x) => x >= t0 - 0.1)), en = s.pelota(e.suelta.cuadro);
+  if (!antes || !en || !(en.y > antes.y)) return no;
+  const ax = aro.x * puntosVideo.ancho, ay = aro.y * puntosVideo.alto, medioAncho = (aro.ancho ?? 0) * puntosVideo.ancho / 2;
+  let entra = false;
+  for (let i = e.suelta.cuadro; i < s.t.length && s.t[i] <= t0 + 0.2; i += 1) {
+    const b = s.pelota(i);
+    if (b && b.y > ay && Math.abs(b.x - ax) <= medioAncho + b.radio) { entra = true; estimada ||= b.estimado; break; }
+  }
+  if (!entra) return no;
+  // Con la pelota o el aro estimados, certeza máxima 0,5: dudosa.
+  return estimada || aro.estimado ? { es: false, dudosa: true } : { es: true, dudosa: false };
+}
+
 const MEDIDORES = {
   pasos_tras_recoger() {
     // Ficha: medibilidad baja. Un cuadro de diferencia cambia el conteo, y con una sola cámara el pie lejano se tapa.
@@ -337,6 +377,70 @@ const MEDIDORES = {
     };
   },
 
+  // ---- La mano al soltar (ficha 0.3) ----
+  // Ángulo entre la vertical hacia arriba y muñeca → pelota, positivo hacia el aro. 0 = pelota encima de la mano;
+  // 90 = a la altura de la muñeca (mano al costado); más de 90 = pelota debajo (mano encima). No necesita los dedos.
+  mano_bajo_pelota({ e, s }) {
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    if (!e.signo) return { motivo: `No se distingue hacia dónde corre el jugador. ${COMO_FILMAR}` };
+    const muneca = PUNTOS[e.mano].muneca, t0 = s.t[e.suelta.cuadro];
+    const valores = [];
+    let k = null;
+    for (let i = 0; i < s.t.length; i += 1) {
+      if (!enVentana(s, i, t0 - 0.15, t0)) continue;
+      const b = s.pelota(i), m = s.punto(muneca, i);
+      if (!b || b.estimado || !m) continue;
+      valores.push(Math.atan2((b.x - m.x) * e.signo, -(b.y - m.y)) * 180 / Math.PI);
+      k = i;
+    }
+    if (valores.length < 2) return { motivo: `No se ve bien la pelota en la mano justo antes de soltarla. ${COMO_FILMAR}` };
+    return { valor: redondear(mediana(valores), 0), indice: k, desde: k, hasta: k, indices: [muneca], estimado: e.manoEstimada, geometria: null };
+  },
+
+  // Codo-muñeca-nudillo del dedo medio: el mínimo entre la suelta y 0,15 s después. Sin el modelo de la mano, el nudillo
+  // se reemplaza por el medio entre índice y meñique del cuerpo y queda estimado.
+  muneca_suelta({ e, s }) {
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    if (!e.signo) return { motivo: `No se distingue hacia dónde corre el jugador. ${COMO_FILMAR}` };
+    const P = PUNTOS[e.mano], t0 = s.t[e.suelta.cuadro];
+    let mejor = null, estimado = false;
+    for (let i = 0; i < s.t.length; i += 1) {
+      if (!enVentana(s, i, t0, t0 + 0.15)) continue;
+      const c = s.punto(P.codo, i), m = s.punto(P.muneca, i);
+      if (!c || !m) continue;
+      const h21 = s.mano === e.mano ? s.mano21?.(i) : null;
+      let n = null, est = false;
+      if (h21 && !h21.estimado && h21.confianza >= 0.5 && distancia(h21.puntos[0], m) < 0.5 * e.tronco) n = h21.puntos[9];
+      else { const [ix, me] = [s.punto(P.indice, i), s.punto(P.menique, i)]; if (ix && me) { n = medio(ix, me); est = true; } }
+      if (!n) continue;
+      // Solo es flexión si la punta de la mano va hacia el tablero respecto de la línea codo-muñeca.
+      const cruz = ((m.x - c.x) * (n.y - m.y) - (m.y - c.y) * (n.x - m.x)) * e.signo;
+      const v = cruz < 0 ? angulo(c, m, n) : 180;
+      if (!mejor || v < mejor.v) { mejor = { v, i }; estimado = est; }
+    }
+    if (!mejor) return { motivo: `No se ve bien la mano al soltar. ${COMO_FILMAR}` };
+    return { valor: redondear(mejor.v, 0), indice: mejor.i, desde: mejor.i, hasta: mejor.i, indices: [P.codo, P.muneca], estimado: estimado || e.manoEstimada, geometria: null };
+  },
+
+  // Mano que no suelta: % de cuadros (con esa muñeca vista) más alta que su hombro o cerca de la pelota, del despegue
+  // a 0,1 s antes de soltar.
+  mano_libre_arriba({ e, s }) {
+    if (!e.suelta) return { motivo: `No se distingue cuándo suelta la pelota. ${COMO_FILMAR}` };
+    const libre = PUNTOS[otraMano(e.mano)], t0 = s.t[e.suelta.cuadro], t1 = s.t[e.despegue];
+    let total = 0, vistos = 0, arriba = 0, k = null;
+    for (let i = 0; i < s.t.length; i += 1) {
+      if (!enVentana(s, i, t1, t0 - 0.1)) continue;
+      total += 1;
+      const m = s.punto(libre.muneca, i), h = s.punto(libre.hombro, i);
+      if (!m || !h || s.visibilidad(libre.muneca, i) < 0.5) continue;
+      vistos += 1; k ??= i;
+      const b = s.pelota(i);
+      if (m.y < h.y || (b && !b.estimado && distancia(m, b) < 3 * b.radio)) arriba += 1;
+    }
+    if (!total || vistos < total / 2) return { motivo: 'La mano que no tira quedó tapada por el cuerpo o la pelota. Se ve mejor si la cámara está del lado de esa mano.' };
+    return { valor: redondear(100 * arriba / vistos, 0), indice: k, desde: k, hasta: k, indices: [libre.muneca, libre.hombro], estimado: false, geometria: null };
+  },
+
   mirada_tablero({ e, s, puntosVideo }) {
     const aro = puntosVideo.aro;
     if (!aro || aro.estimado) return { motivo: `No se ve el aro, y sin él no se puede saber si la cara apunta al tablero. ${COMO_FILMAR}` };
@@ -403,6 +507,9 @@ export const MEDIBLES_BANDEJA = Object.keys(MEDIDORES);
 export function medirBandeja(criterio, contexto) {
   const { s, e } = contexto;
   if (e.motivo) return { motivo: e.motivo };
+  // Volcada: se reconoce y solo se miran los pasos y la caída.
+  e.volcada ??= reconocerVolcada(contexto);
+  if ((e.volcada.es || e.volcada.dudosa) && !VOLCADA_SIGUE.includes(criterio.criterio_id)) return e.volcada.es ? { motivo: VOLCADA_MOTIVO, noVideo: true } : { motivo: VOLCADA_DUDOSA };
   const r = MEDIDORES[criterio.criterio_id]({ ...contexto, a: ayudas(s) });
   if (!r) return { motivo: `No se ve bien esa parte del cuerpo en ese momento. ${COMO_FILMAR}` };
   if (r.motivo) return r;
@@ -420,6 +527,7 @@ export function datosBandeja(criterios, { s, e }, instante) {
   const lista = [];
   const pie = e.dosPies ? 'los dos pies' : `pie ${e.pieDespegue}`;
   lista.push({ ...definir('mano_y_pie'), valor: `mano ${e.mano}, ${pie}`, momento: instante(e.despegue), estimado: e.pieDudoso || e.manoEstimada });
+  if (e.volcada?.es) lista.push({ ...definir('variante'), valor: 'volcada', momento: instante(e.suelta.cuadro), estimado: false });
   // Velocidad de llegada en largos de tronco por segundo: la cámara que acompaña la reduce.
   const a = ayudas(s);
   const antes = s.t.findIndex((t) => t >= s.t[e.despegue] - 0.4);

@@ -1,7 +1,8 @@
 {
   "ejercicio": "bandeja",
-  "version": "0.1",
-  "fecha": "2026-12-19",
+  "version": "0.3",
+  "fecha": "2026-12-20",
+  "cambios_version": "0.3: tres criterios de la mano al soltar (mano_bajo_pelota, muneca_suelta, mano_libre_arriba), medibilidad_mano, dato altura_mano y mano_en_aro, variante bandeja_volcada con el nivel nuevo solo_se_reconoce. Prioridades corridas en mini, juveniles y mayores para hacer lugar a los criterios de la mano.",
   "estado_general": "orientativo",
   "aviso": "Orientativo: los rangos son propuestas a validar. No hay rangos publicados de la bandeja para ningún grupo de edad.",
   "fichas": {
@@ -12,8 +13,11 @@
     "recorrido": "En línea recta hacia el aro, paralelo a la línea lateral, por el lado de la mano que suelta, con 1 a 3 botes.",
     "origen_recorrido": "Decisión de filmación para poder medir con una cámara de costado; no es reglamentaria ni la única forma correcta.",
     "camara": "Fija y horizontal, a 90° del recorrido y del lado de la mano que suelta, a unos 6 m (5 a 8), a 1,2-1,5 m de altura y sin zoom. Deben verse a la vez los pies y el aro.",
-    "variantes_analizadas": "Mano derecha e izquierda (se espeja la vista). Suelta por encima o por debajo, sin juzgar cuál. Uno o dos pasos.",
-    "variantes_no_analizadas": "Reversa, paso europeo, bandeja a dos manos con contacto y bombita."
+    "variantes_analizadas": "Mano derecha e izquierda (se espeja la vista). Uno o dos pasos. Variantes reconocidas solas: ver la sección variantes (sin carrera, dos pies, reversa, por abajo, dos manos, mano de adentro, paso europeo y volcada, que se reconoce pero no se evalúa).",
+    "camara_mano_y_volcada": "En 1080 y a 60 cuadros por segundo, con buena luz. Si el jugador puede volcar, que entre en la imagen al menos medio metro por encima del aro, sin perder los pies.",
+    "variantes_no_analizadas": "Bombita, bandeja con contacto de un defensor y reversa desde la línea de fondo. La mano menos hábil no se puede reconocer.",
+    "camara_reversa_eurostep": "La misma cámara, corrida hacia la línea de fondo: deben verse también 1,5 a 2 m más allá del aro.",
+    "camara_trasera": "Usar la cámara de atrás del celular: algunas cámaras de adelante graban espejado y se invierten la mano y el lado."
   },
   "pelotas": {
     "5": { "diametro_m": 0.22, "verificado": false },
@@ -129,7 +133,7 @@
     { "id": "aproximacion", "nombre": "Aproximación", "inicio": "Primer cuadro del video", "fin": "Cuadro anterior a la recogida", "criterios": [], "no_aplica": ["angulos", "fuerza", "motricidad"], "descriptiva": true },
     { "id": "pasos", "nombre": "Recogida y pasos", "inicio": "Recogida", "fin": "Cuadro anterior al apoyo del pie de despegue", "criterios": ["pasos_tras_recoger"], "no_aplica": ["angulos", "fuerza"] },
     { "id": "despegue", "nombre": "Despegue", "inicio": "Apoyo del pie de despegue", "fin": "Último cuadro con ese pie en el piso", "criterios": ["pie_despegue", "tronco_despegue", "impulso_despegue"], "no_aplica": [] },
-    { "id": "elevacion_suelta", "nombre": "Elevación y suelta", "inicio": "Cuadro siguiente al despegue", "fin": "Cuadro anterior al primer apoyo de la caída", "criterios": ["rodilla_libre", "extension_brazo", "mirada_tablero"], "no_aplica": ["fuerza"] },
+    { "id": "elevacion_suelta", "nombre": "Elevación y suelta", "inicio": "Cuadro siguiente al despegue", "fin": "Cuadro anterior al primer apoyo de la caída", "criterios": ["rodilla_libre", "extension_brazo", "mirada_tablero", "mano_bajo_pelota", "muneca_suelta", "mano_libre_arriba"], "no_aplica": ["fuerza"] },
     { "id": "caida", "nombre": "Caída", "inicio": "Primer apoyo después de la suelta", "fin": "Queda estable, 1,5 s después o termina el video", "criterios": ["equilibrio_caida", "amortiguacion_caida"], "no_aplica": ["fuerza"] }
   ],
   "regla_tilde": {
@@ -171,7 +175,9 @@
       "Un secundario sin_dato no impide el tilde, pero se informa.",
       "Si hay tilde con un secundario a_mejorar, se muestra como detalle para pulir.",
       "Mientras los criterios no estén validados, el tilde se rotula orientativo.",
-      "Si el jugador despega con los dos pies, pie_despegue y rodilla_libre quedan sin evaluar con el motivo 'Despegó con los dos pies: es otra forma de terminar y no se juzga acá'. No es un error del video."
+      "Si el jugador despega con los dos pies, se aplica la variante bandeja_dos_pies: pie_despegue y rodilla_libre quedan no_evaluable con código sin_criterio y el motivo de la variante, y se evalúa carga_dos_pies. No es un error del video.",
+      "Un criterio que una variante marca no_se_juzga queda no_evaluable con código sin_criterio (volver a filmar no lo cambia). Si la variante es dudosa (certeza entre 0,4 y 0,6), los criterios que cambia quedan no_evaluable con código video.",
+      "Si se reconoce una volcada (bandeja_volcada), solo se evalúan pasos_tras_recoger, equilibrio_caida y amortiguacion_caida; los demás quedan no_evaluable con código sin_criterio y el motivo de la variante."
     ]
   },
   "criterios": [
@@ -238,7 +244,7 @@
         "premini": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 3, "error_medicion": null },
         "mini": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null },
         "juveniles": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "principal", "prioridad": 2, "error_medicion": null },
-        "mayores": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 5, "error_medicion": null }
+        "mayores": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 6, "error_medicion": null }
       },
       "textos": [
         {
@@ -281,9 +287,9 @@
       "medibilidad_motivo": "Hombros y caderas se ven bien de costado.",
       "grupos": {
         "premini": { "estado": "propuesto", "objetivo": [-20, 40], "tolerancia": 10, "peso": "secundario", "prioridad": 5, "error_medicion": null },
-        "mini": { "estado": "propuesto", "objetivo": [-15, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
-        "juveniles": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
-        "mayores": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null }
+        "mini": { "estado": "propuesto", "objetivo": [-15, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [-15, 30], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null }
       },
       "textos": [
         {
@@ -336,7 +342,7 @@
       "medibilidad_motivo": "La cadera se ve bien, pero si el jugador no corre paralelo a la cámara la escala cambia y la subida se deforma. Depende de ubicar bien el despegue.",
       "grupos": {
         "premini": { "estado": "sin_criterio" },
-        "mini": { "estado": "propuesto", "objetivo": [0.15, null], "tolerancia": 0.05, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "mini": { "estado": "propuesto", "objetivo": [0.15, null], "tolerancia": 0.05, "peso": "secundario", "prioridad": 6, "error_medicion": null },
         "juveniles": { "estado": "propuesto", "objetivo": [0.2, null], "tolerancia": 0.05, "peso": "principal", "prioridad": 3, "error_medicion": null },
         "mayores": { "estado": "propuesto", "objetivo": [0.2, null], "tolerancia": 0.05, "peso": "principal", "prioridad": 2, "error_medicion": null }
       },
@@ -451,9 +457,9 @@
       "medibilidad_motivo": "De costado y con la cabeza hacia arriba, la cara se ve mal; además necesita el aro detectado o estimado.",
       "grupos": {
         "premini": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
-        "mini": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
-        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
-        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null }
+        "mini": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 12, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 12, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 12, "error_medicion": null }
       },
       "textos": [
         {
@@ -483,6 +489,160 @@
       "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4" }
     },
     {
+      "criterio_id": "mano_bajo_pelota",
+      "nombre": "Mano detrás y debajo de la pelota",
+      "fase": "elevacion_suelta",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "pelota"],
+      "metrica": "Ángulo, en la imagen, entre la vertical hacia arriba y el segmento muñeca de la mano que suelta → centro de la pelota, con signo: positivo hacia el aro (direccion_carrera). 0 = pelota justo encima de la muñeca; unos 30 a 60 = pelota encima y adelante de la mano (mano detrás y debajo, suelta por encima); 90 = pelota a la altura de la muñeca (mano al costado); más de 90 = pelota más baja que la muñeca (mano encima). Valores de referencia por geometría, no medidos. No necesita los dedos.",
+      "instante": "Mediana de los cuadros con contacto desde 0,15 s antes de la suelta hasta el último cuadro con contacto. Necesita la pelota vista en al menos 2 de esos cuadros. momento = último cuadro con contacto.",
+      "requiere": ["pose", "pelota", "salida"],
+      "tope": "pelota",
+      "medibilidad": "media",
+      "medibilidad_motivo": "Usa la muñeca del cuerpo, del lado de la cámara, y la pelota (unos 50 píxeles en 1080 a 6 m), sin dedos. Cerca de la suelta la pelota sale borrosa; un error de pocos píxeles en la muñeca mueve el ángulo unos 10° (distancia muñeca-pelota de 35 a 45 píxeles, cálculo).",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [null, 75], "tolerancia": 15, "peso": "secundario", "prioridad": 5, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 75], "tolerancia": 15, "peso": "secundario", "prioridad": 6, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 75], "tolerancia": 15, "peso": "secundario", "prioridad": 5, "error_medicion": null }
+      },
+      "motivo_sin_criterio": {
+        "premini": "En Mosquitos y Premini lo esperable es subir con las dos manos o empujar desde abajo; primero se miran los pasos y la caída."
+      },
+      "textos": [
+        {
+          "grupos": ["mini"],
+          "si_alto": {
+            "que": "Al subir, tu mano queda al costado o arriba de la pelota.",
+            "como": "Subí con la mano detrás de la pelota, como para chocar los cinco con el tablero.",
+            "por_que": "Con la mano detrás, la pelota va derecho al tablero y no se te cae.",
+            "ejercicio_correctivo": "\"Chocá los cinco con el tablero\". Parado al lado del aro, pelota en la mano que tira, con la palma mirando al tablero: un paso, despegue y dejarla en el cuadrado. 3 series de 5 con cada mano. Si cuesta, con una pelota más chica."
+          },
+          "si_bajo": null,
+          "bien": "Bien: la mano detrás de la pelota."
+        },
+        {
+          "grupos": ["juveniles", "mayores"],
+          "si_alto": {
+            "que": "Antes de soltar, la pelota queda a la altura de tu muñeca o más abajo: la mano está al costado o encima.",
+            "como": "Subí la pelota con la mano detrás y debajo, con la palma mirando al tablero, y soltala con la punta de los dedos.",
+            "por_que": "Con la mano detrás de la pelota controlás la dirección y el toque contra el tablero.",
+            "ejercicio_correctivo": "Bandejas sin bote desde un paso, frenando un instante arriba para ver que la mano esté detrás antes de soltar. 3 series de 5 con cada mano."
+          },
+          "si_bajo": null,
+          "bien": "Bien: la mano detrás de la pelota."
+        }
+      ],
+      "etapa_normal": "Con la mano chica y la pelota grande (en U13 pasa a la n.º 6), la mano al costado suele compensar el tamaño de la pelota. Primero practicar con una pelota más chica o más cerca del aro; si así la mano queda detrás, no hace falta corregir la técnica. Sugerencia de práctica, no norma de la CAB.",
+      "razonamiento": "Soltar con el dorso de la mano hacia uno (mano detrás de la pelota) y con la punta de los dedos figura en un sitio de entrenadores [B7], sin población. Solo señala la mano claramente al costado o encima (más de 90° con la tolerancia). Es el mismo segmento que la señal A2 de bandeja_por_abajo. Sin criterio en premini [B7: un jugador muy chico puede necesitar tirar con las dos manos]. El número es una propuesta.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4; Coaches Clipboard [B7], enseñanza sin población" }
+    },
+    {
+      "criterio_id": "muneca_suelta",
+      "nombre": "Muñeca que acompaña la suelta",
+      "fase": "elevacion_suelta",
+      "dimension": "angulos",
+      "unidad": "grados",
+      "puntos": ["codo", "muneca", "nudillo_medio"],
+      "puntos_reemplazo": ["codo", "muneca", "indice_cuerpo_19_20", "menique_cuerpo_17_18"],
+      "metrica": "Ángulo interno entre antebrazo y mano: codo-muñeca-nudillo del dedo medio (punto 9 del modelo de mano). Recta = 180. Solo cuenta como flexión si la punta de la mano se mueve hacia el tablero respecto de la línea codo-muñeca; si se va hacia atrás, se toma 180. Si el modelo de mano no llega a 0,5 de confianza o no coincide con la muñeca del cuerpo, el nudillo se reemplaza por el punto medio entre índice y meñique del modelo del cuerpo y se marca estimado.",
+      "instante": "Valor mínimo desde la suelta hasta 0,15 s después.",
+      "requiere": ["pose", "mano", "salida"],
+      "tope": "mano",
+      "no_corregir_si": ["mano_bajo_pelota"],
+      "medibilidad": "baja",
+      "medibilidad_motivo": "De la muñeca a los nudillos hay unos 10 a 22 píxeles en 1080 a 6 m; 3 píxeles de error sobre 15 son unos 11°, y la mano se mueve rápido en la suelta. Solo distingue casos claros (medibilidad_mano).",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [null, 155], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 155], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 155], "tolerancia": 10, "peso": "secundario", "prioridad": 11, "error_medicion": null }
+      },
+      "motivo_sin_criterio": {
+        "premini": "Igual que en el tiro libre, en Mosquitos y Premini todavía no se evalúa la muñeca."
+      },
+      "textos": [
+        {
+          "grupos": ["mini"],
+          "si_alto": {
+            "que": "Soltás la pelota con la muñeca dura.",
+            "como": "Dejá la pelota con la punta de los dedos y que la mano caiga suave hacia el tablero.",
+            "por_que": "Así la pelota sale suave y pega despacio en el tablero.",
+            "ejercicio_correctivo": "Parado al lado del aro, con una mano: dejar la pelota en el cuadrado solo con un golpe de muñeca, sin saltar. 3 series de 5 con cada mano; después 5 bandejas."
+          },
+          "si_bajo": null,
+          "bien": "Bien: la muñeca acompañó la suelta."
+        },
+        {
+          "grupos": ["juveniles", "mayores"],
+          "si_alto": {
+            "que": "Al soltar, la muñeca queda recta o se va hacia atrás.",
+            "como": "Terminá la suelta doblando la muñeca hacia el tablero, con los dedos apuntando al cuadrado.",
+            "por_que": "El último toque de la muñeca afloja la pelota y la deja más suave contra el tablero.",
+            "ejercicio_correctivo": "Desde abajo del aro, sin saltar: 10 toques al tablero solo con la muñeca, con cada mano; después 3 series de 5 bandejas con el mismo final."
+          },
+          "si_bajo": null,
+          "bien": "Bien: la muñeca acompañó la suelta."
+        }
+      ],
+      "razonamiento": "Sigue la lógica de muneca_final del tiro libre, con un límite algo más permisivo (155 en lugar de 150) porque en la bandeja la pelota sale con un toque corto contra el tablero. No encontré datos de la muñeca en la bandeja, ni en chicos ni en adultos; [B7] no habla de la muñeca. Secundario y con prioridad baja por la medición. No se corrige si la mano no está detrás de la pelota.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4 y 4.4.1" }
+    },
+    {
+      "criterio_id": "mano_libre_arriba",
+      "nombre": "Mano que protege la pelota",
+      "fase": "elevacion_suelta",
+      "dimension": "motricidad",
+      "unidad": "porcentaje de cuadros",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "hombro_izquierdo", "hombro_derecho", "pelota"],
+      "metrica": "Porcentaje de cuadros con la muñeca de la mano que no suelta vista (visibilidad >= 0,5) en que esa muñeca está más alta que su hombro o a menos de 1,5 diámetros de pelota del centro de la pelota.",
+      "instante": "Desde el último cuadro del despegue hasta 0,1 s antes de la suelta. momento = cuadro del medio de esa ventana.",
+      "requiere": ["pose", "pelota", "despegue", "salida"],
+      "no_evaluable_si": {
+        "condicion": "La muñeca libre se ve en menos de la mitad de los cuadros de la ventana.",
+        "codigo": "video",
+        "motivo": "La mano que no tira quedó tapada por el cuerpo o la pelota. Se ve mejor si la cámara está del lado de esa mano."
+      },
+      "medibilidad": "baja",
+      "medibilidad_motivo": "Con la cámara del lado de la mano que suelta, la mano libre queda del lado lejano y el cuerpo o la pelota la tapan seguido.",
+      "grupos": {
+        "premini": { "estado": "sin_criterio" },
+        "mini": { "estado": "propuesto", "objetivo": [50, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [50, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [50, null], "tolerancia": 10, "peso": "secundario", "prioridad": 10, "error_medicion": null }
+      },
+      "motivo_sin_criterio": {
+        "premini": "En Mosquitos y Premini se priorizan los pasos y la caída, y subir con las dos manos es lo esperable."
+      },
+      "textos": [
+        {
+          "grupos": ["mini"],
+          "si_bajo": {
+            "que": "La mano que no tira queda abajo mientras subís.",
+            "como": "Subí con las dos manos en la pelota y, al soltar, dejá el otro brazo doblado adelante, como un escudo. Sin empujar.",
+            "por_que": "Ese brazo cuida la pelota de las manos del que defiende.",
+            "ejercicio_correctivo": "Un compañero al lado del aro sostiene un fideo de pileta a la altura del hombro: subir con el brazo libre como escudo contra el fideo. 3 series de 5 con cada mano."
+          },
+          "si_alto": null,
+          "bien": "Bien: la otra mano cuidó la pelota."
+        },
+        {
+          "grupos": ["juveniles", "mayores"],
+          "si_bajo": {
+            "que": "Mientras subís, el brazo que no tira cuelga lejos de la pelota.",
+            "como": "Llevá la pelota arriba con las dos manos y, al soltar, dejá ese brazo doblado entre la pelota y el defensor, sin estirarlo para empujar.",
+            "por_que": "Así cuesta más que te la toquen; si empujás con el brazo, es falta.",
+            "ejercicio_correctivo": "Bandejas con un compañero que, con un escudo blando, toca suave el brazo libre al subir. 3 series de 5 con cada mano."
+          },
+          "si_alto": null,
+          "bien": "Bien: la otra mano cuidó la pelota."
+        }
+      ],
+      "razonamiento": "Sin defensor solo se ve la postura, no si protege. Un sitio de entrenadores describe el brazo libre como una barra que no sirve para empujar y separarse [B7]. Solo señala el brazo que cuelga lejos de la pelota casi toda la subida; acompañar la pelota hasta el final también cuenta como bien. El 50 % es una propuesta. Reemplaza la segunda parte del dato mano_protege.",
+      "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.4; Coaches Clipboard [B7], enseñanza sin población" }
+    },
+    {
       "criterio_id": "equilibrio_caida",
       "nombre": "Equilibrio al caer",
       "fase": "caida",
@@ -496,9 +656,9 @@
       "medibilidad_motivo": "Hombros y caderas se ven bien; solo necesita ubicar el primer apoyo.",
       "grupos": {
         "premini": { "estado": "propuesto", "objetivo": [null, 45], "tolerancia": 10, "peso": "principal", "prioridad": 2, "error_medicion": null },
-        "mini": { "estado": "propuesto", "objetivo": [null, 40], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
-        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
-        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null }
+        "mini": { "estado": "propuesto", "objetivo": [null, 40], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 35], "tolerancia": 10, "peso": "secundario", "prioridad": 7, "error_medicion": null }
       },
       "textos": [
         {
@@ -541,9 +701,9 @@
       "medibilidad_motivo": "La pierna que apoya primero puede ser la lejana a la cámara.",
       "grupos": {
         "premini": { "estado": "propuesto", "objetivo": [null, 155], "tolerancia": 10, "peso": "secundario", "prioridad": 6, "error_medicion": null },
-        "mini": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
-        "juveniles": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null },
-        "mayores": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 8, "error_medicion": null }
+        "mini": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "juveniles": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null },
+        "mayores": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 9, "error_medicion": null }
       },
       "textos": [
         {
@@ -573,27 +733,847 @@
       "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 4.5" }
     }
   ],
+  "presentacion_distancias": {
+    "regla": "En pantalla ninguna distancia se muestra en largos de tronco. Toda distancia o altura va en centímetros o metros aproximados, redondeada a 5 cm, y se dibuja como estimada (punteada). Los largos de tronco son solo una unidad interna de cálculo.",
+    "escala": "Metros por píxel a la distancia del jugador = diámetro reglamentario de la pelota del grupo / diámetro de la pelota en píxeles. Mediana desde la recogida hasta la suelta, solo en cuadros con la pelota vista y nítida.",
+    "diametro_pelota_m": { "premini": 0.22, "mini": 0.22, "juveniles": 0.236, "mayores": 0.236 },
+    "diametro_pelota_nota": "N.º 5 ≈ 0,22 y n.º 6 ≈ 0,23 son aproximados; n.º 7 ≈ 0,242 (grupos-edad.md). En juveniles y mayores la app no conoce la rama: se usa 0,236 m y se suma ±3 % al margen de error.",
+    "escala_alternativa": "Si la pelota no se ve bien: diámetro interior del aro, 0,45 m según la regla FIBA (a verificar en el texto vigente). Menos certeza: el aro está a otra distancia de la cámara que el jugador.",
+    "rangos": "Los rangos de los criterios se calculan en la unidad interna. Al mostrarlos se convierten con la escala y el tronco del jugador. Ejemplo para impulso_despegue: 'La cadera subió 10 cm. Para tu tamaño, buscamos al menos 7 cm'."
+  },
+  "medibilidad_mano": {
+    "aviso": "Cálculos aproximados con supuestos, para decidir qué pedir. A comprobar con videos reales.",
+    "calculo": [
+      { "dato": "Ancho de cancha que entra a 6 m", "valor": "unos 8,4 m", "base": "Supuesto: ángulo de visión horizontal de unos 70° (cámara principal de un celular), no medido" },
+      { "dato": "Tamaño de un píxel a la distancia del jugador", "valor": "4,4 mm en 1080 (1920 de ancho); 6,6 mm en 720", "base": "Cálculo" },
+      { "dato": "Largo de la mano (base de la mano a la punta del dedo medio)", "valor": "10 a 21,6 cm; medias 17,6 (varones) y 15,8 cm (mujeres)", "base": "[B9]: 2637 escolares de 7 a 18 años de Teherán, sin separar por edad" },
+      { "dato": "Mano en la imagen", "valor": "23 a 49 píxeles en 1080; 15 a 33 en 720", "base": "Cálculo" },
+      { "dato": "Muñeca a nudillos", "valor": "unos 10 a 22 píxeles en 1080", "base": "Supuesto: palma = 0,45 del largo de la mano" },
+      { "dato": "Ancho de un dedo", "valor": "2 a 5 píxeles", "base": "Supuesto: 1 a 2 cm" },
+      { "dato": "Pelota", "valor": "50 a 55 píxeles", "base": "Diámetros de grupos-edad.md" },
+      { "dato": "Corrimiento por movimiento", "valor": "unos 6 píxeles con la mano a 3 m/s y exposición de 1/120 s; más con poca luz", "base": "Supuestos de velocidad y exposición, no medidos" }
+    ],
+    "modelo_mano": "MediaPipe Hand Landmarker: 21 puntos 3D por mano (z relativa a la muñeca), modelos de 192 × 192 y 224 × 224, confianzas mínimas de 0,5 por defecto [B8]. La documentación no menciona manos chicas, tapadas ni sosteniendo objetos. Ampliar un recorte de 30 píxeles no agrega detalle.",
+    "que_se_puede": [
+      { "que": "Pelota encima de la mano o mano al costado o encima de la pelota", "se_puede": "sí, certeza media (muñeca del cuerpo y pelota, sin dedos)", "uso": "criterio mano_bajo_pelota" },
+      { "que": "Muñeca que se dobla hacia el tablero al soltar", "se_puede": "solo casos claros (±10 a 15° más el corrimiento)", "uso": "criterio muneca_suelta, secundario, medibilidad baja" },
+      { "que": "Dónde está la mano libre", "se_puede": "baja: lado lejano y tapada", "uso": "criterio mano_libre_arriba, secundario, medibilidad baja" },
+      { "que": "Palma hacia arriba o hacia el tablero", "se_puede": "baja: necesita los 21 puntos con confianza >= 0,5", "uso": "solo señal A1 de bandeja_por_abajo" },
+      { "que": "Suelta con la yema o con la palma", "se_puede": "no: el espacio palma-pelota mide 1 o 2 píxeles y la pelota tapa los dedos", "uso": "observación" },
+      { "que": "Dedos abiertos o juntos", "se_puede": "no", "uso": "observación" },
+      { "que": "Giro de la pelota", "se_puede": "no en esta versión", "uso": "observación" }
+    ],
+    "regla": "Usar el modelo de mano cuando da confianza >= 0,5 y coincide con la muñeca del cuerpo (02-diseno-tecnico); si no, los puntos de la mano del modelo del cuerpo (índice 19/20, meñique 17/18, pulgar 21/22), marcados estimados. La certeza de muneca_suelta no supera la de la mano (tope mano); la de mano_bajo_pelota, la de la pelota (tope pelota)."
+  },
   "datos_sin_juicio": [
-    { "id": "velocidad_llegada", "nombre": "Velocidad de llegada", "unidad": "largos de tronco por segundo", "aclaracion": "Velocidad horizontal de la cadera en la recogida. Depende del ejercicio; más rápido no es mejor." },
-    { "id": "cantidad_botes", "nombre": "Botes", "unidad": "botes", "aclaracion": "Lo decide el ejercicio." },
-    { "id": "largo_pasos", "nombre": "Largo de cada paso", "unidad": "largos de tronco", "aclaracion": "Se suele enseñar primero largo y después corto, pero no encontré base para un rango." },
-    { "id": "duracion_pasos", "nombre": "Duración de cada paso", "unidad": "segundos", "aclaracion": "Sin base para proponer un rango." },
-    { "id": "direccion_salto", "nombre": "Dirección del salto", "unidad": "grados sobre la horizontal", "aclaracion": "Dirección de la velocidad de la cadera al despegar. Sin datos de bandeja, ni en chicos ni en adultos." },
-    { "id": "altura_suelta", "nombre": "Altura de la pelota al soltar", "unidad": "largos de tronco sobre la cabeza", "aclaracion": "Depende de la estatura y del aro." },
-    { "id": "tipo_suelta", "nombre": "Tipo de suelta", "unidad": "por encima | por debajo | sin dato", "aclaracion": "Es estilo y de costado no siempre se distingue: no se juzga." },
-    { "id": "mano_y_pie", "nombre": "Mano que suelta y pie de despegue", "unidad": "derecha | izquierda", "aclaracion": "Identificación (RF-20)." }
+    {
+      "id": "velocidad_llegada",
+      "nombre": "Velocidad de llegada",
+      "que_se_mide": "Velocidad horizontal del punto medio de las caderas.",
+      "instante": "Recogida (promedio de 0,1 s antes a la recogida).",
+      "puntos": ["cadera_izquierda", "cadera_derecha"],
+      "calculo": "Desplazamiento horizontal en píxeles por segundo × escala.",
+      "unidad_interna": "largos de tronco por segundo",
+      "unidad_pantalla": "m/s aprox.",
+      "ejemplo_pantalla": "Llegó a 3,5 m/s (aprox.).",
+      "medibilidad": "media",
+      "aclaracion": "Depende del ejercicio; más rápido no es mejor."
+    },
+    {
+      "id": "cantidad_botes",
+      "nombre": "Botes",
+      "que_se_mide": "Cantidad de eventos bote desde el primer cuadro hasta la recogida.",
+      "instante": "Fase aproximacion.",
+      "puntos": ["pelota"],
+      "calculo": "Conteo de botes (definición en eventos).",
+      "unidad_interna": "botes",
+      "unidad_pantalla": "botes",
+      "ejemplo_pantalla": "2 botes.",
+      "medibilidad": "alta",
+      "aclaracion": "Lo decide el ejercicio."
+    },
+    {
+      "id": "conteo_pasos",
+      "nombre": "Pasos con la pelota en las manos",
+      "que_se_mide": "Cantidad de apoyos desde la recogida hasta el despegue, con la misma regla que pasos_tras_recoger. Se muestra siempre, aunque el criterio no se active.",
+      "instante": "De la recogida al último cuadro del despegue.",
+      "puntos": ["talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho", "muneca_izquierda", "muneca_derecha", "pelota"],
+      "calculo": [
+        "1. Detectar todos los apoyos de cada pie entre el último bote y el despegue.",
+        "2. Paso cero: el pie apoyado en el cuadro de la recogida no cuenta. Si se levanta y vuelve a apoyar, ese nuevo apoyo sí cuenta.",
+        "3. Cada apoyo que empieza después de la recogida suma uno, incluido el del despegue.",
+        "4. Si los dos pies empiezan a apoyar con hasta 1 cuadro de diferencia (2 a 60 por segundo), suman uno solo.",
+        "5. Si en la recogida no había ningún pie en el piso, el primer apoyo después cuenta como el primer paso.",
+        "6. Un apoyo que empieza hasta 2 cuadros antes o después de la recogida se toma como paso cero y se marca estimado.",
+        "7. La caída después de soltar no cuenta."
+      ],
+      "salida": "total, limite (2), y lista de apoyos con cuadro, segundo, pie (izquierdo | derecho | ambos | sin_dato), es_paso_cero y visto o estimado.",
+      "regla_por_grupo": { "premini": 2, "mini": 2, "juveniles": 2, "mayores": 2, "nota": "Desde U15 rigen las reglas FIBA. Para U9, U11 y U13 no pude confirmar si la CAB cambia algo: mismo límite hasta confirmarlo." },
+      "unidad_interna": "apoyos",
+      "unidad_pantalla": "pasos",
+      "ejemplo_pantalla": "Pasos con la pelota en las manos: 2 (la regla permite 2).",
+      "medibilidad": "baja",
+      "aclaracion": "Tocando el dato, el video salta al cuadro de cada apoyo."
+    },
+    {
+      "id": "largo_pasos",
+      "nombre": "Largo de cada paso",
+      "que_se_mide": "Distancia horizontal, en la dirección de la carrera, entre el punto de apoyo de un paso y el del anterior. Paso 1: del apoyo cero al primer apoyo contado; paso 2: del primero al segundo. Apoyo cero: el pie apoyado en la recogida o, si estaba en el aire, el último apoyo antes de la recogida.",
+      "instante": "Comienzo de cada apoyo (primeros 0,1 s).",
+      "puntos": ["talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho"],
+      "calculo": "Punto de apoyo = promedio de talón y punta en los primeros 0,1 s del apoyo (punto medio de los dos pies si apoyan juntos). Largo = diferencia horizontal en píxeles × escala. Si el desvio_lateral cambia 0,25 o más entre dos apoyos, se agrega 'hacia la cámara' o 'hacia el otro lado', sin centímetros.",
+      "unidad_interna": "largos de tronco",
+      "unidad_pantalla": "cm aprox.",
+      "ejemplo_pantalla": "Paso 1: 95 cm · Paso 2: 70 cm (aprox.).",
+      "medibilidad": "media",
+      "aclaracion": "Se suele enseñar primero largo y después corto, pero no encontré base para un rango. Necesita los dos pies vistos y una carrera paralela a la cámara."
+    },
+    {
+      "id": "duracion_pasos",
+      "nombre": "Duración de cada paso",
+      "que_se_mide": "Tiempo entre el comienzo de un apoyo y el del siguiente, con los mismos apoyos que largo_pasos.",
+      "instante": "Comienzo de cada apoyo.",
+      "puntos": ["talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho"],
+      "calculo": "Diferencia de cuadros / cuadros por segundo.",
+      "unidad_interna": "segundos",
+      "unidad_pantalla": "segundos",
+      "ejemplo_pantalla": "Paso 1: 0,30 s · Paso 2: 0,25 s.",
+      "medibilidad": "media",
+      "aclaracion": "Sin base para proponer un rango."
+    },
+    {
+      "id": "direccion_salto",
+      "nombre": "Dirección del salto",
+      "que_se_mide": "Dirección de la velocidad del punto medio de las caderas, sobre la horizontal. 90 = hacia arriba.",
+      "instante": "Primeros 0,1 s después del último cuadro del despegue.",
+      "puntos": ["cadera_izquierda", "cadera_derecha"],
+      "calculo": "Ángulo del vector velocidad de la cadera respecto de la horizontal, en la dirección de la carrera.",
+      "unidad_interna": "grados",
+      "unidad_pantalla": "grados, con un dibujo de la flecha",
+      "ejemplo_pantalla": "Saltó hacia adelante y arriba (55°).",
+      "medibilidad": "media",
+      "aclaracion": "Sin datos de bandeja, ni en chicos ni en adultos."
+    },
+    {
+      "id": "altura_suelta",
+      "nombre": "Altura de la pelota al soltar",
+      "que_se_mide": "Altura del centro de la pelota sobre el piso en la suelta, y su diferencia con la altura del aro del grupo.",
+      "instante": "Cuadro de la suelta.",
+      "puntos": ["pelota", "talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho"],
+      "calculo": "Nivel del piso = altura en la imagen del punto de apoyo del despegue. Altura = (nivel del piso − altura del centro de la pelota, en píxeles) × escala. Diferencia = altura − aro_m del grupo.",
+      "unidad_interna": "metros",
+      "unidad_pantalla": "m y cm aprox.",
+      "ejemplo_pantalla": "Soltó la pelota a 2,40 m del piso: 20 cm debajo del aro (aprox.).",
+      "medibilidad": "media",
+      "aclaracion": "Depende de la estatura, del salto y del aro. Certeza baja si la suelta fue estimada o la pelota no se ve en ese cuadro."
+    },
+    {
+      "id": "pelota_sobre_cabeza",
+      "nombre": "Pelota por encima de la cabeza al soltar",
+      "que_se_mide": "Sí, si el centro de la pelota está más alto que la línea de los ojos por al menos un diámetro de pelota (en píxeles, en ese cuadro).",
+      "instante": "Mediana de los 3 cuadros que terminan en la suelta.",
+      "puntos": ["ojo_izquierdo", "ojo_derecho", "pelota"],
+      "calculo": "Altura de los ojos (promedio, o el más visible) − altura del centro de la pelota ≥ diámetro de la pelota, en píxeles. Si no se ven los ojos, las orejas, y se marca estimado.",
+      "unidad_interna": "1 | 0",
+      "unidad_pantalla": "sí / no",
+      "ejemplo_pantalla": "Soltó con la pelota por encima de la cabeza.",
+      "medibilidad": "media",
+      "aclaracion": "Es también la métrica del criterio pelota_arriba_reversa."
+    },
+    {
+      "id": "altura_mano",
+      "nombre": "Altura de la mano",
+      "que_se_mide": "Mayor altura sobre el piso de la muñeca de la mano que lleva la pelota, y su diferencia con el aro del grupo.",
+      "instante": "Desde el último cuadro del despegue hasta la suelta.",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho"],
+      "calculo": "Como altura_suelta, con la muñeca en lugar del centro de la pelota.",
+      "unidad_interna": "metros",
+      "unidad_pantalla": "m y cm aprox.",
+      "ejemplo_pantalla": "La mano llegó a 2,45 m: 15 cm debajo del aro (aprox.).",
+      "medibilidad": "media",
+      "aclaracion": "Sin rango. La usa la variante bandeja_volcada (señal V3). Baja si el jugador no corre paralelo a la cámara."
+    },
+    {
+      "id": "mano_en_aro",
+      "nombre": "Mano en el aro",
+      "que_se_mide": "Solo en la volcada: sí si, en los 0,3 s después de la suelta, la muñeca está a menos de medio diámetro de pelota del aro.",
+      "instante": "De la suelta a 0,3 s después.",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "aro"],
+      "calculo": "Distancia en la imagen entre la muñeca y el borde del aro más cercano, en diámetros de pelota.",
+      "unidad_interna": "sí | no | sin_dato",
+      "unidad_pantalla": "texto",
+      "ejemplo_pantalla": "Tocó el aro después de volcar.",
+      "medibilidad": "baja",
+      "aclaracion": "Señal de apoyo V4 de bandeja_volcada. De costado no se distingue tocar de agarrar, y la profundidad engaña. No se juzga."
+    },
+    {
+      "id": "mano_protege",
+      "nombre": "Cómo llevó la pelota",
+      "que_se_mide": "Porcentaje de cuadros, entre la recogida y el último cuadro del despegue, con las dos muñecas a menos de un diámetro de pelota del centro de la pelota. La mano libre al subir pasó a ser el criterio mano_libre_arriba (0.3).",
+      "instante": "De la recogida al despegue.",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "pelota"],
+      "calculo": "No se cuentan los cuadros con la muñeca lejana sin ver; si faltan más de la mitad, sin dato.",
+      "unidad_interna": "porcentaje",
+      "unidad_pantalla": "%",
+      "ejemplo_pantalla": "Llevó la pelota con las dos manos el 80 % de los pasos.",
+      "medibilidad": "baja",
+      "aclaracion": "Sin defensor solo se ve la postura. No es un criterio."
+    },
+    {
+      "id": "tipo_suelta",
+      "nombre": "Tipo de suelta",
+      "que_se_mide": "por_encima | por_abajo | dos_manos | sin_dato, según las variantes bandeja_por_abajo y bandeja_dos_manos.",
+      "instante": "Último cuadro con contacto antes de la suelta.",
+      "puntos": ["muneca", "codo", "mano_21_puntos", "pelota"],
+      "calculo": "Ver variantes.lista.",
+      "unidad_interna": "categoría",
+      "unidad_pantalla": "texto",
+      "ejemplo_pantalla": "Soltó por abajo.",
+      "medibilidad": "baja",
+      "aclaracion": "Es estilo: no se juzga."
+    },
+    {
+      "id": "mano_y_lado",
+      "nombre": "Mano que suelta y lado de llegada",
+      "que_se_mide": "Mano que suelta (izquierda | derecha), lado del aro por el que llega (hacia la cámara | el otro | sin_dato) y si soltó con la mano de afuera o de adentro.",
+      "instante": "Suelta.",
+      "puntos": ["muneca_izquierda", "muneca_derecha", "pelota", "aro"],
+      "calculo": "Ver variantes.mediciones_comunes: lado_camara, brazo_cercano, lado_llegada y mano_exterior.",
+      "unidad_interna": "categoría",
+      "unidad_pantalla": "texto",
+      "ejemplo_pantalla": "Mano derecha, llegando por la derecha (mano de afuera).",
+      "medibilidad": "media",
+      "aclaracion": "Identificación (RF-20). La app no sabe cuál es la mano hábil."
+    },
+    {
+      "id": "parada_dos_pies",
+      "nombre": "Parada con los dos pies",
+      "que_se_mide": "no | en_un_tiempo | en_dos_tiempos. Hay parada si los dos pies quedan apoyados a la vez al menos 0,1 s antes del despegue; en un tiempo si los dos apoyos empiezan con hasta 0,1 s de diferencia.",
+      "instante": "Fase pasos y despegue.",
+      "puntos": ["talon_izquierdo", "talon_derecho", "punta_pie_izquierdo", "punta_pie_derecho"],
+      "calculo": "Con los eventos apoyo de cada pie.",
+      "unidad_interna": "categoría",
+      "unidad_pantalla": "texto",
+      "ejemplo_pantalla": "Frenó con los dos pies en un tiempo.",
+      "medibilidad": "alta",
+      "aclaracion": "Sin juicio."
+    },
+    {
+      "id": "variante",
+      "nombre": "Tipo de bandeja",
+      "que_se_mide": "Variantes reconocidas y su certeza (variantes.lista).",
+      "instante": "Todo el video.",
+      "puntos": [],
+      "calculo": "Ver variantes.",
+      "unidad_interna": "lista de variante_id con confianza_variante",
+      "unidad_pantalla": "texto con la certeza",
+      "ejemplo_pantalla": "Paso europeo, por abajo.",
+      "medibilidad": "según la variante",
+      "aclaracion": "La app ve el gesto, no la intención."
+    }
   ],
   "observaciones_no_medibles": [
-    "Proteger la pelota con el cuerpo y llevarla firme durante los pasos.",
+    "Si la protección de la pelota funciona frente a un defensor (la postura se evalúa en mano_libre_arriba).",
+    "Si suelta con la yema de los dedos o con la palma: el espacio palma-pelota mide 1 o 2 píxeles a 6 m y la pelota tapa los dedos (medibilidad_mano).",
+    "Dedos abiertos o juntos bajo la pelota.",
+    "El giro que le da a la pelota.",
     "Usar el cuadrado del tablero y dónde pega la pelota.",
-    "Leer al defensor y elegir el lado.",
-    "Recogida en un tiempo o en dos tiempos."
+    "Leer al defensor y elegir el lado o la variante.",
+    "Recogida en un tiempo o en dos tiempos.",
+    "Si una variante se hizo a propósito o salió así."
   ],
+  "variantes": {
+    "aviso": "Todas son criterio_entrenador, a validar, salvo donde se cita una fuente. Ninguna variante es un error por sí misma. No se encontró material que diga a qué edad enseñar cada una: los niveles por grupo son criterio de entrenador.",
+    "mediciones_comunes": {
+      "direccion_carrera": "Sentido horizontal del desplazamiento de la cadera entre el primer cuadro y la recogida. Adelante = hacia el aro.",
+      "x_aro": "Posición horizontal del centro del aro en la imagen, detectado o estimado con la trayectoria de la pelota (RF-44).",
+      "escala": "Ver presentacion_distancias.escala.",
+      "tronco_ref": "Mediana del largo del tronco (punto medio de hombros a punto medio de caderas), en píxeles, durante la aproximación.",
+      "punto_apoyo": "Promedio de talón y punta del pie en los primeros 0,1 s del apoyo; punto medio de los dos pies si apoyan juntos.",
+      "desvio_lateral": "Para cada punto de apoyo: (altura en la imagen − altura de la recta ajustada con los puntos de apoyo de la aproximación, en función de la posición horizontal) / tronco_ref. Positivo = más abajo en la imagen = más cerca de la cámara. Entre pie izquierdo y derecho de una carrera recta se espera alrededor de 0,1 (cálculo geométrico con cámara a 6 m y 1,3 m de altura, no medido).",
+      "cambio_escala": "Largo del tronco en un cuadro / tronco_ref. Mayor que 1 = más cerca de la cámara.",
+      "lado_camara": "Con el jugador mirando al aro: aro a la derecha de la imagen → la cámara ve su lado derecho; a la izquierda → el izquierdo. Supone video no espejado.",
+      "brazo_cercano": "Brazo del lado_camara. La mano que suelta se decide como brazo cercano o lejano (el cercano tapa al lejano y se ve más grande), y se cruza con la etiqueta izquierda/derecha del modelo. Si no coinciden, la mano queda estimada.",
+      "lado_llegada": "hacia_camara si la escala del jugador (con la pelota) es al menos un 10 % mayor que la del aro (diámetro 0,45 m); otro_lado si es al menos un 10 % menor; sin_dato en el medio.",
+      "mano_exterior": "Sí si suelta con la mano del lado opuesto al aro: con lado_llegada = hacia_camara, el brazo cercano; con otro_lado, el lejano. sin_dato si falta lado_llegada."
+    },
+    "certeza": {
+      "calculo": "confianza_variante = la menor confianza de las señales obligatorias (la de los puntos que usa cada una). Las señales de apoyo que se cumplen suman hasta 0,1 en total.",
+      "aplicar_desde": 0.6,
+      "dudosa_desde": 0.4,
+      "si_dudosa": "Los criterios que la variante cambia o deja sin juzgar quedan no_evaluable, código video, motivo 'No se pudo saber con seguridad si fue {nombre}. {consejo_filmacion}'. Los demás se evalúan normalmente.",
+      "si_menor": "Se toma como si la variante no estuviera.",
+      "nota": "Umbrales iniciales, a calibrar con videos reales."
+    },
+    "combinacion": {
+      "no_se_juzga": "Si alguna variante reconocida deja un criterio sin juzgar, queda sin juzgar.",
+      "rangos": "Si dos variantes cambian el rango del mismo criterio, se usa el más amplio.",
+      "orden_textos": ["bandeja_volcada", "bandeja_reversa", "bandeja_eurostep", "bandeja_dos_pies", "bandeja_dos_manos", "bandeja_por_abajo", "bandeja_mano_interior", "bandeja_sin_carrera"],
+      "orden_textos_nota": "Para cada criterio, el texto de la primera variante de la lista que tenga uno propio; si ninguna, el de la bandeja básica.",
+      "nivel": "Manda el nivel más restrictivo entre las variantes reconocidas, en este orden: no_corresponde, solo_se_reconoce, se_introduce, se_juzga.",
+      "sin_variante": "Si no se reconoce ninguna, es bandeja_basica: criterios[] tal como están."
+    },
+    "niveles": {
+      "se_juzga": { "criterios": "los de la variante", "motivo_resto": null },
+      "se_introduce": { "criterios": ["pasos_tras_recoger", "equilibrio_caida", "amortiguacion_caida"], "motivo_resto": "En este grupo, esta variante se está aprendiendo: por ahora miramos los pasos y la caída." },
+      "solo_se_reconoce": { "criterios": ["pasos_tras_recoger", "equilibrio_caida", "amortiguacion_caida"], "motivo_resto": "El de la variante (motivo_resto en la lista).", "nota": "Nuevo en la 0.3. Lo usa bandeja_volcada: no hay base para criterios técnicos en ningún grupo." },
+      "no_corresponde": { "criterios": ["pasos_tras_recoger", "equilibrio_caida"], "motivo_resto": "Esta variante se enseña más adelante." },
+      "codigo_resto": "sin_criterio"
+    },
+    "tratamientos": {
+      "se_mantiene": "Igual que en criterios[].",
+      "no_se_juzga": "no_evaluable, código sin_criterio, con el motivo indicado.",
+      "cambia_texto": "Mismo rango; se usan los textos de la variante.",
+      "cambia_medicion": "Mismo rango; cambia cómo se mide (se indica)."
+    },
+    "lista": [
+      {
+        "variante_id": "bandeja_sin_carrera",
+        "nombre": "Bandeja sin carrera",
+        "nombres_comunes": ["bandeja desde parado", "bandeja de un paso"],
+        "descripcion": "Desde parado al lado del aro, sin bote, con un paso o ninguno. Primer escalón de la progresión de minibásquet [B2, B4].",
+        "reconocimiento": {
+          "senales": [
+            { "id": "S1", "obligatoria": true, "descripcion": "cantidad_botes = 0." },
+            { "id": "S2", "obligatoria": true, "descripcion": "Velocidad horizontal de la cadera en la recogida menor que 0,5 m/s, o menor que un tronco_ref por segundo si no hay escala." },
+            { "id": "S3", "obligatoria": true, "descripcion": "Como máximo un apoyo contado antes del despegue." }
+          ],
+          "regla": "S1 y S2 y S3.",
+          "confiabilidad": "alta",
+          "confiabilidad_motivo": "Cadera y pies se ven bien y no depende de la profundidad.",
+          "consejo_filmacion": "Que se vean los pies y la pelota desde antes de agarrarla."
+        },
+        "grupos": { "premini": "se_juzga", "mini": "se_juzga", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene" },
+          "pie_despegue": { "tratamiento": "se_mantiene" },
+          "tronco_despegue": { "tratamiento": "se_mantiene" },
+          "impulso_despegue": { "tratamiento": "se_mantiene" },
+          "rodilla_libre": { "tratamiento": "se_mantiene" },
+          "extension_brazo": { "tratamiento": "se_mantiene" },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "se_mantiene" },
+          "muneca_suelta": { "tratamiento": "se_mantiene" },
+          "mano_libre_arriba": { "tratamiento": "se_mantiene" }
+        },
+        "criterios_nuevos": [],
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Muy bien! Cuando te salga tres veces seguidas, probá con un paso más." },
+          { "grupos": ["mini"], "texto": "Bien. Si te sale tres veces seguidas, sumá un bote." },
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: buena base para sumar velocidad." }
+        ],
+        "mensaje_entrenador": null,
+        "prioridades": "Las de la bandeja básica.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.2; progresión de minibásquet [B2, B4]" }
+      },
+      {
+        "variante_id": "bandeja_dos_pies",
+        "nombre": "Parada y salto con los dos pies",
+        "nombres_comunes": ["bandeja de poder", "power layup", "parada y salto"],
+        "descripcion": "Frena con los dos pies y salta con los dos. Según FIBA, quien empieza aprende primero dos bandejas: con parada y salto y con dos pasos [B6].",
+        "reconocimiento": {
+          "senales": [
+            { "id": "D1", "obligatoria": true, "descripcion": "En el despegue, los dos pies dejan el piso con hasta 1 cuadro de diferencia (2 a 60 por segundo)." },
+            { "id": "D2", "obligatoria": true, "descripcion": "Antes, los dos pies estuvieron apoyados a la vez al menos 0,1 s (parada_dos_pies distinta de no)." },
+            { "id": "D3", "obligatoria": false, "descripcion": "Los ángulos mínimos de las dos rodillas ocurren con hasta 0,1 s de diferencia." }
+          ],
+          "regla": "D1 y D2.",
+          "confiabilidad": "alta",
+          "confiabilidad_motivo": "Los pies están a la altura del piso y la cadera sube de forma simétrica. Media si el pie lejano está tapado más de la mitad de la parada.",
+          "consejo_filmacion": "Que se vean los dos pies en la parada: nadie entre la cámara y el jugador."
+        },
+        "grupos": { "premini": "se_juzga", "mini": "se_juzga", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene", "nota": "La parada con los dos pies a la vez cuenta como un apoyo." },
+          "pie_despegue": { "tratamiento": "no_se_juzga", "motivo": "Despegó con los dos pies: es otra forma de terminar, no un error." },
+          "tronco_despegue": { "tratamiento": "se_mantiene" },
+          "impulso_despegue": {
+            "tratamiento": "cambia_texto",
+            "textos": [
+              {
+                "grupos": ["mini", "juveniles", "mayores"],
+                "si_bajo": {
+                  "que": "Frenás con los dos pies pero casi no saltás.",
+                  "como": "Después de frenar, doblá las rodillas y empujá el piso con las dos piernas hacia arriba.",
+                  "por_que": "Saltar con las dos piernas te da equilibrio y fuerza para terminar aunque te toquen.",
+                  "ejercicio_correctivo": "Parada y salto sin pelota: dos pasos, frenar con los dos pies y saltar a tocar la red. 5 veces; después 5 bandejas igual. 3 series."
+                },
+                "si_alto": null,
+                "bien": "Bien: saltaste con las dos piernas hacia arriba."
+              }
+            ]
+          },
+          "rodilla_libre": { "tratamiento": "no_se_juzga", "motivo": "Con los dos pies no hay una rodilla que suba sola." },
+          "extension_brazo": { "tratamiento": "se_mantiene" },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "se_mantiene" },
+          "muneca_suelta": { "tratamiento": "se_mantiene" },
+          "mano_libre_arriba": { "tratamiento": "se_mantiene" }
+        },
+        "criterios_nuevos": ["carga_dos_pies"],
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Frenaste con los dos pies y saltaste bien arriba!" },
+          { "grupos": ["mini", "juveniles", "mayores"], "texto": "Bien: frenaste con los dos pies, cargaste y subiste derecho." }
+        ],
+        "mensaje_entrenador": null,
+        "prioridades": {
+          "premini": ["pasos_tras_recoger", "equilibrio_caida", "carga_dos_pies", "tronco_despegue", "amortiguacion_caida", "mirada_tablero"],
+          "mini": ["pasos_tras_recoger", "carga_dos_pies", "extension_brazo", "mano_bajo_pelota", "impulso_despegue", "equilibrio_caida", "tronco_despegue", "amortiguacion_caida", "mano_libre_arriba", "muneca_suelta", "mirada_tablero"],
+          "juveniles": ["pasos_tras_recoger", "carga_dos_pies", "impulso_despegue", "extension_brazo", "mano_bajo_pelota", "equilibrio_caida", "tronco_despegue", "amortiguacion_caida", "mano_libre_arriba", "muneca_suelta", "mirada_tablero"],
+          "mayores": ["pasos_tras_recoger", "carga_dos_pies", "impulso_despegue", "extension_brazo", "mano_bajo_pelota", "equilibrio_caida", "tronco_despegue", "amortiguacion_caida", "mano_libre_arriba", "muneca_suelta", "mirada_tablero"]
+        },
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.3; FIBA WABC [B6], solo extractos de buscador" }
+      },
+      {
+        "variante_id": "bandeja_reversa",
+        "nombre": "Bandeja en reversa",
+        "nombres_comunes": ["reversa", "bandeja del otro lado", "reverse layup"],
+        "descripcion": "Pasa por debajo del aro y suelta del otro lado. FIBA la describe parecida a un gancho, soltando por encima de la cabeza [B6].",
+        "reconocimiento": {
+          "senales": [
+            { "id": "R1", "obligatoria": true, "descripcion": "En la suelta, (x de la cadera − x_aro) en la direccion_carrera ≥ 0: la cadera llegó o pasó la vertical del aro." },
+            { "id": "R2", "obligatoria": true, "descripcion": "En los 3 cuadros después de la suelta, la pelota se mueve en horizontal en contra de la direccion_carrera." },
+            { "id": "R3", "obligatoria": false, "descripcion": "cambio_escala varía al menos un 10 % entre el despegue y la suelta." }
+          ],
+          "regla": "R1 y R2. Si se da R1 sin R2, certeza como máximo 0,5 (bandeja pasada, dudosa).",
+          "confiabilidad": "media",
+          "confiabilidad_motivo": "De costado se ve que pasa la vertical del aro y que la pelota vuelve hacia atrás, pero no si cruzó al otro lado (es profundidad). Necesita el aro en el cuadro. Baja si arranca desde la línea de fondo.",
+          "consejo_filmacion": "Corré la cámara hacia la línea de fondo para que se vean 1,5 a 2 m más allá del aro, y que el jugador llegue por el costado en línea recta."
+        },
+        "grupos": { "premini": "no_corresponde", "mini": "se_introduce", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene" },
+          "pie_despegue": { "tratamiento": "no_se_juzga", "motivo": "En la reversa hay más de una forma correcta de usar los pies." },
+          "tronco_despegue": { "tratamiento": "no_se_juzga", "motivo": "El recorrido gira y la cámara no ve la inclinación real." },
+          "impulso_despegue": { "tratamiento": "se_mantiene", "nota": "Estimado si cambio_escala varía más de un 10 % durante el vuelo." },
+          "rodilla_libre": { "tratamiento": "no_se_juzga", "motivo": "Al girar, la pierna que sube queda del lado lejano y el ángulo se deforma." },
+          "extension_brazo": { "tratamiento": "no_se_juzga", "motivo": "En la reversa se mira que la pelota salga por encima de la cabeza (pelota_arriba_reversa)." },
+          "mirada_tablero": { "tratamiento": "no_se_juzga", "motivo": "La cabeza mira hacia arriba y atrás; de costado no se ve." },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "no_se_juzga", "motivo": "En la reversa la mano gira para soltar por encima de la cabeza y de costado no se ve dónde queda." },
+          "muneca_suelta": { "tratamiento": "no_se_juzga", "motivo": "En la reversa la mano gira para soltar por encima de la cabeza y de costado no se ve dónde queda." },
+          "mano_libre_arriba": { "tratamiento": "no_se_juzga", "motivo": "Al pasar por debajo del aro, la mano libre queda del lado lejano." }
+        },
+        "criterios_nuevos": ["pelota_arriba_reversa"],
+        "si_sale_bien": [
+          { "grupos": ["mini"], "texto": "Bien: hiciste la reversa respetando los pasos." },
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: pasaste por debajo del aro y terminaste con control del otro lado." }
+        ],
+        "mensaje_entrenador": [
+          { "grupos": ["premini"], "texto": "Probó una reversa. Por ahora miramos los pasos y la caída: la reversa se aprende después de la bandeja de frente con la mano derecha y con la izquierda." }
+        ],
+        "prioridades": {
+          "juveniles": ["pasos_tras_recoger", "impulso_despegue", "equilibrio_caida", "pelota_arriba_reversa", "amortiguacion_caida"],
+          "mayores": ["pasos_tras_recoger", "impulso_despegue", "equilibrio_caida", "pelota_arriba_reversa", "amortiguacion_caida"]
+        },
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.4; FIBA WABC [B6], solo extractos de buscador" }
+      },
+      {
+        "variante_id": "bandeja_por_abajo",
+        "nombre": "Bandeja por abajo",
+        "nombres_comunes": ["finger roll", "bandeja de palma arriba"],
+        "descripcion": "La mano queda debajo de la pelota, con la palma hacia arriba, y la pelota sale rodando por los dedos.",
+        "reconocimiento": {
+          "senales": [
+            { "id": "A1", "obligatoria": false, "descripcion": "Si el modelo de mano tiene confianza ≥ 0,5: la perpendicular al plano muñeca–nudillo del índice–nudillo del meñique queda a menos de 45° de la vertical, hacia arriba (palma arriba). Último cuadro con contacto antes de la suelta." },
+            { "id": "A2", "obligatoria": false, "descripcion": "El segmento muñeca → centro de la pelota queda a menos de 20° de la vertical (pelota encima de la mano). Por encima, la pelota queda adelante de la mano, hacia el aro: 30° o más." },
+            { "id": "A3", "obligatoria": false, "descripcion": "Codo del brazo que suelta a más de 150° y más bajo que la muñeca." }
+          ],
+          "regla": "A1, o A2 y A3.",
+          "confiabilidad": "baja",
+          "confiabilidad_motivo": "De costado la pelota suele tapar la mano y la diferencia entre 'encima' y 'adelante' de la mano es de pocos píxeles. Por eso no cambia ningún rango, solo un texto.",
+          "consejo_filmacion": "Con la cámara del lado de la mano que suelta y a 60 cuadros por segundo."
+        },
+        "grupos": { "premini": "se_juzga", "mini": "se_juzga", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene" },
+          "pie_despegue": { "tratamiento": "se_mantiene" },
+          "tronco_despegue": { "tratamiento": "se_mantiene" },
+          "impulso_despegue": { "tratamiento": "se_mantiene" },
+          "rodilla_libre": { "tratamiento": "se_mantiene" },
+          "extension_brazo": {
+            "tratamiento": "cambia_texto",
+            "textos": [
+              {
+                "grupos": ["mini", "juveniles", "mayores"],
+                "si_bajo": {
+                  "que": "Soltás la pelota por abajo con el brazo doblado.",
+                  "como": "Con la palma hacia arriba, estirá el brazo hacia el aro y dejá que la pelota ruede por los dedos.",
+                  "por_que": "Con el brazo estirado la soltás más cerca del aro y más suave.",
+                  "ejercicio_correctivo": "Al lado del aro, un paso y despegue: llevar la pelota con la palma arriba y estirar el brazo hasta el aro. 3 series de 5 por mano."
+                },
+                "si_alto": null,
+                "bien": "Muy bien: brazo largo y palma arriba."
+              }
+            ]
+          },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "se_mantiene", "nota": "Por abajo la pelota queda encima de la mano: suele estar bien." },
+          "muneca_suelta": { "tratamiento": "no_se_juzga", "motivo": "Por abajo la pelota rueda por los dedos; la muñeca no cae hacia el tablero." },
+          "mano_libre_arriba": { "tratamiento": "se_mantiene" }
+        },
+        "criterios_nuevos": [],
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Qué suave la dejaste!" },
+          { "grupos": ["mini", "juveniles", "mayores"], "texto": "Bien: la dejaste por abajo, suave y con el brazo largo." }
+        ],
+        "mensaje_entrenador": null,
+        "prioridades": "Las de la bandeja básica.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.5" }
+      },
+      {
+        "variante_id": "bandeja_dos_manos",
+        "nombre": "Bandeja con las dos manos",
+        "nombres_comunes": ["bandeja a dos manos"],
+        "descripcion": "Suelta la pelota con las dos manos. En premini suele ser la forma de llegar al aro.",
+        "reconocimiento": {
+          "senales": [
+            { "id": "M1", "obligatoria": true, "descripcion": "En los 3 cuadros previos a la suelta, las dos muñecas están a menos de un diámetro de pelota del centro de la pelota." },
+            { "id": "M2", "obligatoria": false, "descripcion": "Los dos codos suben a la vez (sus alturas máximas con hasta 0,1 s de diferencia)." }
+          ],
+          "regla": "M1.",
+          "confiabilidad": "media",
+          "confiabilidad_motivo": "La muñeca lejana puede quedar tapada por la pelota o la cabeza.",
+          "consejo_filmacion": "Que nadie tape al jugador y que la pelota se vea al soltar."
+        },
+        "grupos": { "premini": "se_juzga", "mini": "se_juzga", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene" },
+          "pie_despegue": { "tratamiento": "no_se_juzga", "motivo": "Soltó con las dos manos, así que no hay una mano para comparar con el pie." },
+          "tronco_despegue": { "tratamiento": "se_mantiene" },
+          "impulso_despegue": { "tratamiento": "se_mantiene" },
+          "rodilla_libre": { "tratamiento": "se_mantiene", "nota": "Usa la pierna que no despega, sin depender de la mano." },
+          "extension_brazo": {
+            "tratamiento": "cambia_medicion",
+            "medicion": "Se toma el codo más estirado de los dos. premini sigue sin criterio.",
+            "textos": [
+              {
+                "grupos": ["mini", "juveniles", "mayores"],
+                "si_bajo": {
+                  "que": "Soltaste con las dos manos y con los brazos doblados.",
+                  "como": "Subí la pelota con las dos manos y soltala con la mano de afuera, con el brazo estirado.",
+                  "por_que": "Con una mano y el brazo estirado llegás más alto y más cerca del aro.",
+                  "ejercicio_correctivo": "Al lado del aro y sin bote: subir con las dos manos y soltar con una. 3 series de 5 por mano."
+                },
+                "si_alto": null,
+                "bien": "Bien: estiraste los brazos hasta el final."
+              }
+            ]
+          },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "no_se_juzga", "motivo": "Soltó con las dos manos." },
+          "muneca_suelta": { "tratamiento": "no_se_juzga", "motivo": "Soltó con las dos manos." },
+          "mano_libre_arriba": { "tratamiento": "no_se_juzga", "motivo": "Con las dos manos en la pelota no hay mano libre." }
+        },
+        "criterios_nuevos": [],
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Bien arriba con las dos manos!" },
+          { "grupos": ["mini"], "texto": "Bien: con las dos manos y bien arriba. Cuando quieras, probá soltarla con una." },
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: terminaste con las dos manos y con control." }
+        ],
+        "mensaje_entrenador": null,
+        "prioridades": "Las de la bandeja básica, sin pie_despegue.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.6" }
+      },
+      {
+        "variante_id": "bandeja_mano_interior",
+        "nombre": "Bandeja con la mano de adentro",
+        "nombres_comunes": ["bandeja cruzada", "inside hand layup"],
+        "descripcion": "Llega por un lado del aro y suelta con la mano del lado del aro. Se usa para alejar la pelota de un defensor [B7].",
+        "reconocimiento": {
+          "senales": [
+            { "id": "I1", "obligatoria": true, "descripcion": "lado_llegada distinto de sin_dato." },
+            { "id": "I2", "obligatoria": true, "descripcion": "mano_exterior = no." }
+          ],
+          "regla": "I1 y I2.",
+          "confiabilidad": "baja",
+          "confiabilidad_motivo": "Depende de comparar la escala del jugador con la del aro (profundidad) y de saber si suelta el brazo cercano o el lejano.",
+          "consejo_filmacion": "Que se vean el aro entero y la pelota nítida cerca del jugador."
+        },
+        "grupos": { "premini": "se_juzga", "mini": "se_juzga", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene" },
+          "pie_despegue": { "tratamiento": "se_mantiene", "nota": "Sigue siendo el pie contrario a la mano que suelta." },
+          "tronco_despegue": { "tratamiento": "se_mantiene" },
+          "impulso_despegue": { "tratamiento": "se_mantiene" },
+          "rodilla_libre": { "tratamiento": "se_mantiene", "nota": "La rodilla que sube queda del lado lejano: estimado si se tapa." },
+          "extension_brazo": { "tratamiento": "se_mantiene", "nota": "El brazo que suelta queda del lado lejano: estimado si se tapa." },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "se_mantiene", "nota": "La mano que suelta queda del lado lejano: estimado si se tapa." },
+          "muneca_suelta": { "tratamiento": "se_mantiene", "nota": "Del lado lejano casi siempre quedará no_evaluable con código video." },
+          "mano_libre_arriba": { "tratamiento": "se_mantiene", "nota": "La mano libre queda del lado de la cámara y se ve mejor." }
+        },
+        "criterios_nuevos": [],
+        "si_sale_bien": [
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: terminaste con la mano de adentro y con control." }
+        ],
+        "mensaje_entrenador": [
+          { "grupos": ["premini", "mini"], "texto": "Llegó por un lado y soltó con la mano del otro lado. A esta edad conviene practicar la mano del mismo lado por el que llega: mano derecha por la derecha y mano izquierda por la izquierda. No es una corrección para el jugador." }
+        ],
+        "prioridades": "Las de la bandeja básica.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.7; [B2] para la mano del mismo lado en minibásquet; [B7], solo extracto de buscador" }
+      },
+      {
+        "variante_id": "bandeja_eurostep",
+        "nombre": "Paso europeo",
+        "nombres_comunes": ["eurostep", "euro step", "bandeja en zigzag"],
+        "descripcion": "Después de recoger, un paso hacia un lado y el segundo hacia el otro antes de despegar. FIBA la describe como una bandeja con cambio de dirección durante los dos pasos [B6].",
+        "reconocimiento": {
+          "senales": [
+            { "id": "E1", "obligatoria": true, "descripcion": "Hay dos apoyos contados y |desvio_lateral del segundo − desvio_lateral del primero| ≥ 0,25 (unos 40 a 50 cm a 6 m de la cámara, cálculo geométrico)." },
+            { "id": "E2", "obligatoria": true, "descripcion": "Una de dos: cambio_escala entre el primer y el segundo apoyo varía al menos un 7 % en el mismo sentido que el desvío (más cerca → más grande), o la velocidad horizontal de la cadera cae al menos un 30 % entre los dos apoyos." },
+            { "id": "E3", "obligatoria": false, "descripcion": "El desvío del primer apoyo respecto de la aproximación y el del segundo respecto del primero tienen signos opuestos (zigzag completo)." }
+          ],
+          "regla": "E1 y E2.",
+          "confiabilidad": "media",
+          "confiabilidad_motivo": "El cambio de dirección va hacia la cámara o alejándose, que es lo que peor ve una cámara de costado. Baja si el jugador llega en diagonal o la cámara se mueve.",
+          "consejo_filmacion": "Cámara fija y nivelada, y que el jugador llegue en línea recta, paralelo a la cámara, antes del zigzag."
+        },
+        "grupos": { "premini": "no_corresponde", "mini": "se_introduce", "juveniles": "se_juzga", "mayores": "se_juzga" },
+        "criterios": {
+          "pasos_tras_recoger": {
+            "tratamiento": "cambia_texto",
+            "textos": [
+              {
+                "grupos": ["mini", "juveniles", "mayores"],
+                "si_alto": {
+                  "que": "En el paso europeo diste un paso de más.",
+                  "como": "Agarrá la pelota, un paso hacia un lado, otro hacia el otro y arriba: uno, dos, arriba.",
+                  "por_que": "Es la regla: después de agarrar la pelota tenés dos pasos, aunque cambies de dirección.",
+                  "ejercicio_correctivo": "Dos conos en zigzag antes del aro: agarrar la pelota, pisar al lado de un cono, después al lado del otro y saltar. Primero caminando y sin bote. 3 series de 5 por lado."
+                },
+                "si_bajo": null,
+                "bien": "Bien: cambiaste de dirección en dos pasos."
+              }
+            ]
+          },
+          "pie_despegue": { "tratamiento": "no_se_juzga", "motivo": "En el paso europeo, el pie de despegue lo decide hacia dónde va el segundo paso." },
+          "tronco_despegue": { "tratamiento": "se_mantiene", "nota": "Medible: media." },
+          "impulso_despegue": { "tratamiento": "se_mantiene" },
+          "rodilla_libre": { "tratamiento": "no_se_juzga", "motivo": "Después del zigzag, la pierna que sube depende del lado elegido." },
+          "extension_brazo": { "tratamiento": "se_mantiene" },
+          "mirada_tablero": { "tratamiento": "se_mantiene" },
+          "equilibrio_caida": {
+            "tratamiento": "cambia_texto",
+            "textos": [
+              {
+                "grupos": ["juveniles", "mayores"],
+                "si_alto": {
+                  "que": "Después del paso europeo caés desordenado.",
+                  "como": "Hacé el segundo paso más corto y firme, y subí con el pecho arriba.",
+                  "por_que": "Un segundo paso firme te deja terminar en equilibrio y seguir jugando.",
+                  "ejercicio_correctivo": "Paso europeo a media velocidad entre dos conos, terminando quieto dos segundos. 3 series de 5 por lado."
+                },
+                "si_bajo": null,
+                "bien": "Bien: terminaste el paso europeo en equilibrio."
+              }
+            ]
+          },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "mano_bajo_pelota": { "tratamiento": "se_mantiene" },
+          "muneca_suelta": { "tratamiento": "se_mantiene" },
+          "mano_libre_arriba": { "tratamiento": "se_mantiene" }
+        },
+        "criterios_nuevos": [],
+        "si_sale_bien": [
+          { "grupos": ["mini"], "texto": "Bien: cambiaste de dirección respetando los pasos." },
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: cambiaste de dirección en dos pasos y terminaste en equilibrio." }
+        ],
+        "mensaje_entrenador": [
+          { "grupos": ["premini"], "texto": "Probó un paso europeo. Por ahora miramos los pasos y la caída: primero conviene dominar la bandeja de frente con dos pasos." }
+        ],
+        "prioridades": {
+          "juveniles": ["pasos_tras_recoger", "impulso_despegue", "extension_brazo", "mano_bajo_pelota", "equilibrio_caida", "tronco_despegue", "amortiguacion_caida", "mano_libre_arriba", "muneca_suelta", "mirada_tablero"],
+          "mayores": ["pasos_tras_recoger", "impulso_despegue", "extension_brazo", "mano_bajo_pelota", "equilibrio_caida", "tronco_despegue", "amortiguacion_caida", "mano_libre_arriba", "muneca_suelta", "mirada_tablero"]
+        },
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.8; FIBA WABC [B6], solo extractos de buscador; regla de pasos [B1], a confirmar" }
+      },
+      {
+        "variante_id": "bandeja_mano_debil",
+        "nombre": "Bandeja con la mano menos hábil",
+        "nombres_comunes": ["mano débil", "mano no hábil"],
+        "descripcion": "Bandeja con la mano que el jugador usa menos.",
+        "reconocible": false,
+        "reconocimiento": {
+          "senales": [],
+          "regla": null,
+          "confiabilidad": "no_reconocible",
+          "confiabilidad_motivo": "La app ve con qué mano suelta y por qué lado llega, pero no sabe cuál es la mano hábil. Suponer que la izquierda es la menos hábil se equivocaría con los zurdos: no se supone nada.",
+          "consejo_filmacion": null
+        },
+        "mensaje_entrenador_siempre": "La app no sabe cuál es la mano hábil. Si esta bandeja fue con la mano menos usada, compará solo con otras de esa misma mano: es normal que salga más despacio.",
+        "si_se_conociera": {
+          "nota": "Requiere una entrada que hoy no existe (pregunta abierta para el usuario). Los rangos no cambian: no hay base para otro número.",
+          "premini": { "pie_despegue": "no se corrige; se muestra como dato", "rodilla_libre": "no se corrige; se muestra como dato" },
+          "mini": { "pie_despegue": "se mantiene; al texto 'como' se le agrega: 'Con esta mano cuesta más: probalo primero sin bote.'" },
+          "juveniles": "se mantiene todo",
+          "mayores": "se mantiene todo"
+        },
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Con la otra mano también te sale!" },
+          { "grupos": ["mini", "juveniles", "mayores"], "texto": "Bien: con tu mano menos usada también terminaste con control." }
+        ],
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.9; practicar los dos lados [B3]" }
+      },
+      {
+        "variante_id": "bandeja_volcada",
+        "nombre": "Volcada",
+        "nombres_comunes": ["volcada", "mate", "clavada", "dunk"],
+        "descripcion": "Lleva la pelota por encima del aro y la empuja hacia abajo dentro del aro, con una o dos manos. Definición de una fuente secundaria [B10]; no leí la del reglamento FIBA.",
+        "decision": "Se reconoce, pero no se evalúa su técnica en ningún grupo: no hay rangos ni guías de enseñanza de la volcada para ninguna edad, y los criterios de la bandeja describen dejar la pelota, no empujarla. Se miran los pasos (regla) y la caída.",
+        "reconocimiento": {
+          "senales": [
+            { "id": "V1", "obligatoria": true, "descripcion": "En los 0,3 s antes de la suelta, al menos 2 cuadros con el centro de la pelota a >= 1 diámetro de pelota por encima del aro y alguna muñeca a menos de 1 diámetro del centro de la pelota. Altura calculada como altura_suelta (escala de la pelota y piso bajo el pie de despegue, a la distancia del jugador) y comparada con aro_m del grupo." },
+            { "id": "V1b", "obligatoria": false, "es_control_de": "V1", "descripcion": "En la imagen, el centro de la pelota queda >= 1 diámetro por encima del borde superior del aro. Solo si lado_llegada = sin_dato (jugador y aro a una distancia parecida de la cámara). Si V1 y V1b no coinciden, certeza máxima 0,5." },
+            { "id": "V2", "obligatoria": true, "descripcion": "La pelota baja durante los 0,1 s anteriores a la suelta (todavía en la mano) y, dentro de los 0,2 s siguientes, su centro pasa por debajo de la altura del aro con su posición horizontal dentro del ancho del aro en la imagen (± medio diámetro de pelota)." },
+            { "id": "V3", "obligatoria": false, "descripcion": "En la suelta, la muñeca que lleva la pelota está más alta que el aro (altura_mano)." },
+            { "id": "V4", "obligatoria": false, "descripcion": "En los 0,3 s después de la suelta, la muñeca está a menos de medio diámetro de pelota del aro (dato mano_en_aro)." }
+          ],
+          "regla": "V1 y V2. Si la pelota o el aro se tapan en la suelta y V2 se estima con la trayectoria, certeza máxima 0,5. Si también se cumple M1 de bandeja_dos_manos, se informa volcada con las dos manos.",
+          "umbral_1_diametro": "Con el centro 1 diámetro arriba, la parte de abajo de la pelota queda medio diámetro sobre el aro; el otro medio cubre el margen de la escala (±3 % de 3,05 m ≈ 9 cm). Cálculo, a calibrar.",
+          "por_que_no_en_la_imagen": "El jugador suele pasar más cerca de la cámara que el aro, y lo que está más cerca y por encima de la cámara se ve más alto: con la cámara a 1,3 m y a 6 m, una pelota a la altura de un aro de 3,05 m pero 0,5 m más cerca aparece unos 16 cm (0,7 diámetros) más arriba; con un aro de 2,60 m, unos 12 cm. Cálculo geométrico, no medido.",
+          "distingue_de_bandeja_alta": "En la bandeja la pelota sale subiendo o hacia el tablero; en la volcada sale bajando. Una bandeja soltada por encima del aro que cae adentro falla V2.",
+          "volcada_que_no_entra": "Se reconoce igual si cumple V1 y V2: la app no mira si entró.",
+          "confiabilidad": "media",
+          "confiabilidad_motivo": "Lo que la define es vertical, y eso una cámara de costado lo ve bien. Pero la pelota cerca del aro se tapa con la mano, la red y el tablero, el momento dura pocos cuadros y hace falta ver por encima del aro.",
+          "consejo_filmacion": "Que entre en la imagen medio metro por encima del aro y que nada tape el aro."
+        },
+        "grupos": { "premini": "solo_se_reconoce", "mini": "solo_se_reconoce", "juveniles": "solo_se_reconoce", "mayores": "solo_se_reconoce" },
+        "motivo_resto": "En la volcada todavía no hay criterios técnicos: miramos los pasos y la caída.",
+        "criterios": {
+          "pasos_tras_recoger": { "tratamiento": "se_mantiene", "nota": "La regla vale igual." },
+          "equilibrio_caida": { "tratamiento": "se_mantiene" },
+          "amortiguacion_caida": { "tratamiento": "se_mantiene" },
+          "resto": { "tratamiento": "no_se_juzga", "motivo": "En la volcada todavía no hay criterios técnicos: miramos los pasos y la caída.", "incluye": ["pie_despegue", "tronco_despegue", "impulso_despegue", "rodilla_libre", "extension_brazo", "mirada_tablero", "mano_bajo_pelota", "muneca_suelta", "mano_libre_arriba", "carga_dos_pies", "pelota_arriba_reversa"] }
+        },
+        "criterios_nuevos": [],
+        "datos_que_se_muestran": ["altura_mano", "altura_suelta", "subida de la cadera en cm (medición de impulso_despegue, como dato)", "mano_en_aro", "mano_y_lado", "una o dos manos"],
+        "si_sale_bien": [
+          { "grupos": ["premini"], "texto": "¡Qué salto! Y caíste parado." },
+          { "grupos": ["mini"], "texto": "Bien: respetaste los pasos y caíste en equilibrio." },
+          { "grupos": ["juveniles", "mayores"], "texto": "Bien: volcada con los pasos justos y caída en equilibrio." }
+        ],
+        "mensaje_entrenador": [
+          { "grupos": ["premini", "mini", "juveniles", "mayores"], "texto": "Reconocí una volcada. La app no evalúa su técnica: solo mira los pasos y la caída." },
+          { "grupos": ["premini", "mini"], "texto": "Con el aro a 2,60 m puede pasar. Si el aro estaba más bajo que el de la categoría, la app puede confundir la altura." }
+        ],
+        "si_dudosa_motivo": "No se pudo saber con seguridad si fue una volcada. Que entre en la imagen medio metro por encima del aro y que nada tape el aro.",
+        "reglamento": "A confirmar: no leí qué dice el reglamento FIBA sobre colgarse del aro (un resultado de búsqueda lo ubica en la interferencia, art. 31, del documento de cambios de 2024) ni si la CAB dice algo de la volcada en U9, U11 o U13. La app no juzga si fue reglamentaria.",
+        "prioridades": "pasos_tras_recoger, equilibrio_caida, amortiguacion_caida.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.10; definición en Wikipedia [B10], fuente secundaria" }
+      }
+    ],
+    "no_reconocidas": [
+      { "nombre": "Bombita (floater)", "motivo": "Se suelta lejos del aro; es para jugadores con experiencia y no tiene criterios." },
+      { "nombre": "Bandeja con contacto de un defensor", "motivo": "El video analiza un solo jugador." },
+      { "nombre": "Reversa desde la línea de fondo", "motivo": "El recorrido va casi todo en profundidad para esta cámara." },
+      { "nombre": "Pie cambiado a propósito", "motivo": "FIBA la menciona como técnica avanzada [B6], pero la app no distingue intención de error: se trata como pie_despegue según el grupo." }
+    ],
+    "criterios_nuevos": [
+      {
+        "criterio_id": "carga_dos_pies",
+        "variante": "bandeja_dos_pies",
+        "nombre": "Piernas dobladas antes del salto",
+        "fase": "despegue",
+        "dimension": "angulos",
+        "unidad": "grados",
+        "puntos": ["cadera_izquierda", "rodilla_izquierda", "tobillo_izquierdo", "cadera_derecha", "rodilla_derecha", "tobillo_derecho"],
+        "metrica": "Menor ángulo interno de rodilla (cadera-rodilla-tobillo). Promedio de las dos rodillas si se ven; si no, la más visible, marcada estimado. Extendida = 180.",
+        "instante": "Desde el primer cuadro con los dos pies apoyados hasta el último cuadro del despegue.",
+        "requiere": ["pose", "pies", "despegue"],
+        "medibilidad": "alta",
+        "medibilidad_motivo": "La rodilla cercana se ve bien de costado y no depende de la profundidad.",
+        "grupos": {
+          "premini": { "estado": "propuesto", "objetivo": [null, 150], "tolerancia": 10, "peso": "secundario", "prioridad": 3, "error_medicion": null },
+          "mini": { "estado": "propuesto", "objetivo": [null, 145], "tolerancia": 10, "peso": "principal", "prioridad": 2, "error_medicion": null },
+          "juveniles": { "estado": "propuesto", "objetivo": [null, 140], "tolerancia": 10, "peso": "principal", "prioridad": 2, "error_medicion": null },
+          "mayores": { "estado": "propuesto", "objetivo": [null, 140], "tolerancia": 10, "peso": "principal", "prioridad": 2, "error_medicion": null }
+        },
+        "textos": [
+          {
+            "grupos": ["premini"],
+            "si_alto": {
+              "que": "Frenaste con las piernas duras y casi no saltaste.",
+              "como": "Frená y bajá como un resorte antes de saltar.",
+              "por_que": "Si te agachás un poco, saltás más alto.",
+              "ejercicio_correctivo": "\"El resorte\". Sin pelota: dos pasos, frenar con los dos pies, agacharse un poquito y saltar a tocar alto. Un juego de 3 minutos; cada salto que toca la marca vale un punto."
+            },
+            "si_bajo": null,
+            "bien": "¡Bajaste como un resorte!"
+          },
+          {
+            "grupos": ["mini", "juveniles", "mayores"],
+            "si_alto": {
+              "que": "Al frenar con los dos pies, casi no doblás las rodillas antes de saltar.",
+              "como": "Al frenar, bajá la cadera como para sentarte un poco y desde ahí empujá hacia arriba.",
+              "por_que": "Doblar las rodillas te deja empujar más fuerte y subir en equilibrio.",
+              "ejercicio_correctivo": "Parada y salto sin pelota: frenar con los dos pies, bajar y saltar a tocar una marca alta. 5 veces; después 5 bandejas igual. 3 series."
+            },
+            "si_bajo": null,
+            "bien": "Bien: cargaste las piernas antes de saltar."
+          }
+        ],
+        "razonamiento": "Solo señala paradas con las piernas casi rectas. Sigue la lógica de flexion_rodilla del tiro libre (más permisivo en los chicos), algo más exigente porque acá hay un salto. Sin datos publicados.",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.3" }
+      },
+      {
+        "criterio_id": "pelota_arriba_reversa",
+        "variante": "bandeja_reversa",
+        "nombre": "Pelota arriba en la reversa",
+        "fase": "elevacion_suelta",
+        "dimension": "angulos",
+        "unidad": "coincide (1 = pelota por encima de la cabeza, 0 = no)",
+        "puntos": ["ojo_izquierdo", "ojo_derecho", "oreja_izquierda", "oreja_derecha", "pelota"],
+        "metrica": "La de pelota_sobre_cabeza: 1 si el centro de la pelota está más alto que la línea de los ojos por al menos un diámetro de pelota (en píxeles); 0 si no. Si no se ven los ojos, las orejas, marcado estimado.",
+        "instante": "Mediana de los 3 cuadros que terminan en la suelta.",
+        "requiere": ["pose", "pelota", "salida"],
+        "medibilidad": "media",
+        "medibilidad_motivo": "Pelota y cabeza se ven, pero en la reversa la cara puede quedar de espaldas.",
+        "grupos": {
+          "premini": { "estado": "sin_criterio" },
+          "mini": { "estado": "sin_criterio" },
+          "juveniles": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 4, "error_medicion": null },
+          "mayores": { "estado": "propuesto", "objetivo": [1, null], "tolerancia": 0, "peso": "secundario", "prioridad": 4, "error_medicion": null }
+        },
+        "textos": [
+          {
+            "grupos": ["juveniles", "mayores"],
+            "si_bajo": {
+              "que": "En la reversa soltás la pelota a la altura de la cara.",
+              "como": "Pasá por debajo del aro con la pelota arriba de la cabeza y soltala desde ahí, con un toque suave.",
+              "por_que": "Con la pelota arriba de la cabeza, el aro queda entre la pelota y el defensor y es más difícil que te la tapen.",
+              "ejercicio_correctivo": "Reversa sin bote, empezando debajo del aro: un paso, despegue y soltar la pelota arriba de la cabeza contra el tablero. 3 series de 5 por lado."
+            },
+            "si_alto": null,
+            "bien": "Bien: soltaste la reversa con la pelota bien arriba."
+          }
+        ],
+        "razonamiento": "FIBA describe la reversa soltando la pelota por encima de la cabeza [B6]; lo leí solo en extractos de un buscador, sin población ni edades. Sin criterio en premini (no corresponde enseñarla) ni en mini (se introduce: solo pasos y caída).",
+        "respaldo": { "tipo": "criterio_entrenador", "referencia": "docs/ejercicios/bandeja.md, 6.4; FIBA WABC [B6]" }
+      }
+    ]
+  },
   "fuentes": [
     { "id": "B1", "cita": "FIBA Referee Department (2017). Rules 2017+, Art. 25 Travelling, v1.0", "poblacion": "Material de capacitación de árbitros. Leído con extracción automática; no es el reglamento vigente", "url": "https://docs.google.com/presentation/d/1XraTMdNAsP1WkZXIqS4oMhWGucBU33zn/htmlpresent" },
     { "id": "B2", "cita": "FIBA WABC, páginas de formación de entrenadores sobre los pies en la bandeja", "poblacion": "Enseñanza. Solo extractos de un buscador; el sitio no respondió", "url": "https://wabc.fiba.com/?p=424" },
     { "id": "B3", "cita": "FIBA WABC. Start Coaching: Activities Book", "poblacion": "Enseñanza. Solo un extracto de un buscador", "url": "https://assets.fiba.basketball/image/upload/documents-corporate-wabc-start-coaching-eng-activities-book.pdf" },
     { "id": "B4", "cita": "FIBA Oceania. Mini Basketball Coaching Manual (copia en Scribd)", "poblacion": "Enseñanza. Solo un extracto de un buscador", "url": "https://www.scribd.com/document/445319918/mini-bball-coaching-copy" },
-    { "id": "B5", "cita": "Chang, Cesario-Ketchum y Hsieh (2012). The effects of fatigue during the take-off phase of a basketball lay-up. ISBS Proceedings", "poblacion": "7 varones adultos recreativos. Solo el resumen, sin valores. No respalda ningún rango", "url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/5325" }
+    { "id": "B5", "cita": "Chang, Cesario-Ketchum y Hsieh (2012). The effects of fatigue during the take-off phase of a basketball lay-up. ISBS Proceedings", "poblacion": "7 varones adultos recreativos. Solo el resumen, sin valores. No respalda ningún rango", "url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/5325" },
+    { "id": "B6", "cita": "FIBA WABC. Coaching Manual Level 2, sección 2.5.1 Advanced lay-up techniques (y 2.5.4)", "poblacion": "Enseñanza, sin población ni edades. Solo extractos de un buscador: el sitio no respondió y el PDF no se pudo extraer", "url": "https://wabc.fiba.com/?p=1132" },
+    { "id": "B7", "cita": "Coaches Clipboard. Lay-ups", "poblacion": "Sitio de entrenadores, sin población. En la 0.3 leí la página con extracción automática: suelta por encima con el dorso de la mano hacia uno y la punta de los dedos; por abajo, palma arriba y brazo estirado; brazo libre como barra, sin empujar; un jugador muy chico puede necesitar las dos manos. No habla de la muñeca ni de la volcada", "url": "https://www.coachesclipboard.net/Layup.html" },
+    { "id": "B8", "cita": "Google AI Edge. Hand landmarks detection guide (MediaPipe Hand Landmarker)", "poblacion": "Documentación técnica. Extracción automática: 21 puntos 3D por mano, entradas 192 × 192 y 224 × 224, confianzas mínimas 0,5. No menciona manos chicas, tapadas ni sosteniendo objetos", "url": "https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker" },
+    { "id": "B9", "cita": "Rostamzadeh, Saremi, Vosoughi y col. (2021). Analysis of hand-forearm anthropometric components in assessing handgrip and pinch strengths of school-aged children and adolescents. BMC Pediatrics, 21:39", "poblacion": "2637 escolares de 7 a 18 años de Teherán. Largo de la mano 17,6 ± 1,1 cm (varones) y 15,8 ± 0,9 cm (mujeres), rango 10,0 a 21,6, sin separar por edad. Solo para el cálculo de píxeles", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7809846" },
+    { "id": "B10", "cita": "Wikipedia. Slam dunk", "poblacion": "Fuente secundaria. Definición de la volcada; no trata reglas sobre el aro ni chicos", "url": "https://en.wikipedia.org/wiki/Slam_dunk" }
   ]
 }

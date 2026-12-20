@@ -25,7 +25,7 @@ import { crearPartido, crearJuego } from './sintetico_partido.js';
 import { analizarJuego } from '../juego.js';
 import { buscarJugadas } from '../partido.js';
 import { eventosDefensa, MEDIBLES_DEFENSA } from '../defensa.js';
-import { eventosBandeja, MEDIBLES_BANDEJA } from '../bandeja.js';
+import { eventosBandeja, MEDIBLES_BANDEJA, reconocerVolcada } from '../bandeja.js';
 import { evaluarBandejaCon, evaluarDefensaCon } from '../evaluacion.js';
 import { crearVideoFalso } from './video_falso.js';
 
@@ -980,6 +980,22 @@ export function listarPruebas(criterios) {
     const r = evaluarDefensaCon(fichaDefensa(), v, { grupo_edad: 'mini' });
     igual(r.avisos.some((a) => a.codigo === 'defensa_no_ubicada'), true);
   });
+  // ---- Volcada (bandeja 0.3): se reconoce si la pelota pasa 1 diámetro por encima del aro y baja dentro del aro ----
+  const volcada = ({ alto = true, baja = true }) => {
+    // Escala: pelota de 0,24 m = 24 px (100 px por metro). Piso en y = 700. Aro de 3,05 m: y = 395.
+    const t = Array.from({ length: 30 }, (_, i) => i / 30), suelta = 20;
+    const pelotaY = (i) => { const pico = alto ? 700 - 100 * 3.55 : 700 - 100 * 3.1; return i <= suelta ? (baja ? pico + (i - 15) * 4 : pico - (i - 15) * 4) : pico + (i - 15) * 12; };
+    const s = {
+      t, amplia: { punto: () => null }, visibilidad: () => 1,
+      pelota: (i) => ({ x: 500, y: pelotaY(i), radio: 12, estimado: false }),
+      punto: (n, i) => (n === PUNTOS.derecha.muneca ? { x: 500, y: pelotaY(i) + 10 } : [PUNTOS.izquierda.talon, PUNTOS.izquierda.punta, PUNTOS.derecha.talon, PUNTOS.derecha.punta].includes(n) ? { x: 480, y: 700 } : null),
+    };
+    return reconocerVolcada({ s, e: { suelta: { cuadro: suelta }, despegue: 5 }, puntosVideo: { ancho: 1000, alto: 1000, aro: { x: 0.5, y: 0.395, ancho: 0.045, estimado: false } }, aroM: 3.05, diametroM: 0.24 });
+  };
+  prueba('volcada: pelota por encima del aro que baja adentro', () => { igual(volcada({}).es, true); });
+  prueba('volcada: no si la pelota no pasa por encima del aro', () => { igual(volcada({ alto: false }).es, false); });
+  prueba('volcada: no si la pelota sale subiendo (bandeja alta)', () => { igual(volcada({ baja: false }).es, false); });
+
   // ---- Análisis de juego (docs/ejercicios/analisis_juego.md, D-28) ----
   const fichaJuego = JSON.parse(textoJuego ?? globalThis.readFile('web/motor/analisis_juego.json'));
   const juego = (op, grupo_edad = 'mini') => analizarJuego(crearJuego(op), { grupo_edad, ficha: fichaJuego });

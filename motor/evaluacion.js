@@ -10,7 +10,7 @@ import { prepararSeries } from './limpieza.js';
 import { direccionDelTiro, medir, revisarCamara } from './metricas.js';
 import { seguimiento } from './mirada.js';
 import { ajustarVuelo, estimarAro, rapidezEn } from './vuelo.js';
-import { datosBandeja, eventosBandeja, fasesBandeja, manoDeLaBandeja, medirBandeja } from './bandeja.js';
+import { datosBandeja, eventosBandeja, fasesBandeja, manoDeLaBandeja, medirBandeja, reconocerVolcada } from './bandeja.js';
 import { datosDefensa, eventosDefensa, fasesDefensa, medirDefensa } from './defensa.js';
 
 const EPS = 1e-9;
@@ -242,7 +242,10 @@ export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido }
   const instante = (i) => ({ segundo: original.cuadros[i].segundo, cuadro: puntosVideo.cuadros[i].cuadro ?? i });
   const tamano = { ancho: puntosVideo.ancho, alto: puntosVideo.alto };
   // Sin revisión de la cámara todavía: la confianza no se rebaja por eso, y la ficha lo deja a validar.
-  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: freno > 1 || e.sinPies ? 0.6 : 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto };
+  // Para reconocer la volcada: el aro y la pelota de la categoría (diámetro medio entre la femenina y la masculina).
+  const diametros = [grupo.pelota?.femenina, grupo.pelota?.masculina].map((x) => criterios.pelotas?.[x]?.diametro_m).filter(Number.isFinite);
+  const contexto = { s, e, tamano, grupo_edad, nombre, puntosVideo, camara: freno > 1 || e.sinPies ? 0.6 : 0.8, confianzaMinima: criterios.regla_tilde.confianza_para_visto, aroM: grupo.aro_m, diametroM: diametros.length ? diametros.reduce((a, b) => a + b, 0) / diametros.length : null };
+  if (!e.motivo) e.volcada = reconocerVolcada(contexto);
   const ubicadas = e.motivo ? [] : fasesBandeja(s, e).map((f) => ({ ...f, inicio: original.cuadros[f.inicio_cuadro].segundo, fin: original.cuadros[f.fin_cuadro].segundo }));
   const suelta = e.motivo || !e.suelta ? null : { cuadro: e.suelta.cuadro, metodo: e.suelta.metodo, ...instante(e.suelta.cuadro), estimado: e.suelta.metodo === 'brazo' };
   const salida = {
@@ -253,6 +256,8 @@ export function evaluarBandejaCon(criterios, puntosVideo, { grupo_edad: pedido }
   const evaluados = new Map(criterios.criterios.map((c) => [c.criterio_id, evaluarCriterio(c, c.grupos[grupo_edad], contexto, instante, medirBandeja)]));
   completarSalida(criterios, grupo, evaluados, ubicadas, salida, suelta?.metodo ?? null);
   if (e.motivo) salida.avisos.push({ codigo: 'bandeja_no_ubicada', mensaje: e.motivo });
+  if (e.volcada?.es) salida.avisos.push({ codigo: 'volcada', mensaje: 'Fue una volcada. Todavía no hay criterios técnicos para la volcada: miramos los pasos y la caída.' });
+  else if (e.volcada?.dudosa) salida.avisos.push({ codigo: 'volcada_dudosa', mensaje: 'Puede haber sido una volcada, pero no se vio con seguridad. Que entre en la imagen medio metro por encima del aro y que nada tape el aro.' });
   if (!e.motivo && e.sinPies) salida.avisos.push({ codigo: 'pies_no_visibles', mensaje: 'No se ven bien los pies al saltar. El despegue y la caída se ubicaron por la cadera, y lo que depende de los pies se estimó o quedó sin dato. Para medirlo todo, que entren los pies en el cuadro.' });
   if (freno > 1) salida.avisos.push({ codigo: 'camara_lenta', mensaje: `El video está en cámara lenta, unas ${freno} veces más lento. Los momentos se ubicaron teniendo eso en cuenta y las velocidades no se muestran. Con el video a velocidad normal la medición es más segura.` });
   if (suelta?.estimado) salida.avisos.push({ codigo: 'salida_estimada', mensaje: 'No se vio bien la pelota al salir de la mano. El momento de la suelta se calculó con el movimiento del brazo y es menos seguro.' });
